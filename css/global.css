@@ -1,0 +1,78 @@
+/*
+  Linkup — Global stylesheet
+  Shared baseline styles and small global safeguards.
+  The exported Stitch Tailwind tokens/utilities are configured in index.html.
+*/
+
+:root {
+  --linkup-coral: #FF5C5C;
+  --linkup-blue: #3D5AFE;
+  --linkup-yellow: #FFD23F;
+  --linkup-mint: #2EC4B6;
+  --linkup-lavender: #B8A1FF;
+  --linkup-ink: #111111;
+  --linkup-background: #FFF6E9;
+  --linkup-surface: #FFFFFF;
+  --linkup-outline: #111111;
+
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "Spline Sans Mono", monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  font-family: var(--font-body);
+  background: var(--linkup-background);
+  color: var(--linkup-ink);
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--linkup-yellow);
+  color: var(--linkup-ink);
+}

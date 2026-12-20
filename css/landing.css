@@ -1,0 +1,41 @@
+/*
+  Linkup — Landing page stylesheet
+  Stitch's Tailwind utility classes define the visual layout. These rules
+  cover responsive safeguards and the reusable footer mount only.
+*/
+
+/* Avoid accidental horizontal overflow on narrow phones. */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* The exported page uses a 1024px minimum-height wrapper. Let content grow naturally. */
+[data-stitch-vh] {
+  min-height: 100vh;
+}
+
+/* Make the mobile drawer links and desktop controls feel consistent. */
+#mobile-nav-drawer a {
+  text-decoration: none;
+}
+
+/* Keep long labels and profile chips from forcing the hero wider than the viewport. */
+article, section, header, footer {
+  min-width: 0;
+}
+
+#site-footer {
+  display: block;
+}
+
+/* Small-screen spacing refinements while retaining Stitch's original layout. */
+@media (max-width: 639px) {
+  #top h1 {
+    max-width: 12ch;
+  }
+
+  #top section {
+    scroll-margin-top: 4.5rem;
+  }
+}
