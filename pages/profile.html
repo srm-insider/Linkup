@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="View and manage your Linkup profile.">
+
+  <title>Profile | Linkup</title>
+
+  <link rel="stylesheet" href="../css/profile.css">
+</head>
+
+<body>
+
+  <!-- Navigation -->
+  <header id="navbar"></header>
+
+  <!-- Main Profile Content -->
+  <main class="profile-page">
+
+    <section class="profile-card">
+
+      <!-- Cover Image -->
+      <div class="profile-cover">
+        <img id="coverImage" src="" alt="Profile cover">
+      </div>
+
+      <!-- Profile Information -->
+      <div class="profile-content">
+
+        <div class="profile-header">
+
+          <img
+            id="profileAvatar"
+            class="profile-avatar"
+            src=""
+            alt="Profile picture"
+          >
+
+          <div class="profile-heading">
+            <h1 id="profileName">Loading...</h1>
+            <p id="profileUsername">@username</p>
+          </div>
+
+          <button id="editProfileBtn" type="button" hidden>
+            Edit Profile
+          </button>
+
+        </div>
+
+        <p id="profileBio" class="profile-bio"></p>
+
+        <!-- Hobbies -->
+        <section class="profile-section">
+          <h2>My Interests</h2>
+          <div id="profileHobbies" class="hobby-list"></div>
+        </section>
+
+        <!-- Favourite Movie -->
+        <section class="profile-section">
+          <h2>Favourite Movie</h2>
+          <p id="profileMovie"></p>
+        </section>
+
+        <!-- Favourite Song -->
+        <section class="profile-section">
+          <h2>Favourite Song</h2>
+          <p id="profileSong"></p>
+        </section>
+
+      </div>
+    </section>
+
+    <!-- Edit Profile Form -->
+    <section id="editProfileForm" class="edit-profile-form" hidden>
+
+      <h2>Edit Your Profile</h2>
+
+      <form id="profileForm">
+
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" maxlength="60">
+
+        <label for="username">Username</label>
+        <input type="text" id="username" maxlength="30">
+
+        <label for="bio">Bio</label>
+        <textarea id="bio" maxlength="250"></textarea>
+
+        <label for="hobbies">Hobbies (comma separated)</label>
+        <input type="text" id="hobbies">
+
+        <label for="favMovie">Favourite Movie</label>
+        <input type="text" id="favMovie">
+
+        <label for="favSong">Favourite Song</label>
+        <input type="text" id="favSong">
+
+        <label for="avatarUrl">Profile Photo URL</label>
+        <input type="url" id="avatarUrl">
+
+        <div class="form-actions">
+          <button type="submit" id="saveProfileBtn">
+            Save Changes
+          </button>
+
+          <button type="button" id="cancelEditBtn">
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </section>
+
+  </main>
+
+  <script type="module" src="../js/profile.js"></script>
+
+</body>
+</html>
