@@ -39,6 +39,10 @@ let activeTab = window.location.hash === '#sent' ? 'sent' : 'received';
 init();
 
 async function init() {
+  // Tabs work straight away, even while data is still loading.
+  setupTabs();
+  showTab(activeTab, false);
+
   const auth = await requireAuth();
   // guard.js has already redirected logged-out or not-onboarded users.
   if (!auth?.user) return;
@@ -50,7 +54,6 @@ async function init() {
     .maybeSingle();
   me = ownProfile || { id: auth.user.id };
 
-  setupTabs();
   await load();
   listenForChanges();
 }
@@ -237,73 +240,115 @@ function icon(name) {
 
 // ---------- Actions ----------
 
+// While an Accept / Decline / Cancel is in flight, realtime reloads wait,
+// so the card the user is working with is not rebuilt underneath them.
+let actionsInFlight = 0;
+let reloadWanted = false;
+
+function startAction() {
+  actionsInFlight += 1;
+}
+
+function endAction() {
+  actionsInFlight -= 1;
+  if (actionsInFlight === 0 && reloadWanted) {
+    reloadWanted = false;
+    load();
+  }
+}
+
 // Accept or decline. Only the receiver may do this (enforced by the database).
 async function respond(request, person, status, li, buttons) {
+  startAction();
   setBusy(buttons, true, status === 'accepted' ? 'Accepting…' : 'Declining…');
   clearCardError(li);
 
-  const { data, error } = await supabase
-    .from('friend_requests')
-    .update({ status })
-    .eq('id', request.id)
-    .eq('status', 'pending')
-    .select('id')
-    .maybeSingle();
+  try {
+    const { data, error } = await supabase
+      .from('friend_requests')
+      .update({ status })
+      .eq('id', request.id)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle();
 
-  if (error || !data) {
-    // No row back means it was cancelled or already answered.
-    console.error('[requests] Could not update request:', error);
-    setBusy(buttons, false);
-    showCardError(li, error ? 'Something went wrong. Please try again.' : 'This request is no longer available.');
-    if (!error) setTimeout(load, 1200);
-    return;
+    if (error || !data) {
+      // No row back means it was cancelled or already answered.
+      console.error('[requests] Could not update request:', error);
+      setBusy(buttons, false);
+      showCardError(li, error ? 'Something went wrong. Please try again.' : 'This request is no longer available.');
+      if (!error) reloadWanted = true;
+      return;
+    }
+
+    received = received.filter((r) => r.id !== request.id);
+
+    if (status === 'accepted') {
+      // Keep the card with a "now friends" message, and move focus to its Message link.
+      li.dataset.keep = 'true';
+      const message = acceptedMessage(person);
+      li.querySelector('.request-actions').replaceWith(message);
+      message.querySelector('a').focus();
+      announce(`You and ${displayName(person)} are now friends.`);
+    } else {
+      removeCard(li, 'received');
+      announce(`Declined the request from ${displayName(person)}.`);
+    }
+
+    els.countReceived.textContent = received.length;
+    els.empties.received.hidden = els.lists.received.children.length > 0;
+    renderNavbar();
+  } finally {
+    endAction();
   }
-
-  received = received.filter((r) => r.id !== request.id);
-
-  if (status === 'accepted') {
-    // Keep the card with a "now friends" message and a link to chat.
-    li.dataset.keep = 'true';
-    li.querySelector('.request-actions').replaceWith(acceptedMessage(person));
-    announce(`You and ${displayName(person)} are now friends.`);
-  } else {
-    li.remove();
-    announce(`Declined the request from ${displayName(person)}.`);
-  }
-
-  els.countReceived.textContent = received.length;
-  els.empties.received.hidden = els.lists.received.children.length > 0;
-  renderNavbar();
 }
 
 async function cancelRequest(request, person, li, button) {
+  startAction();
   setBusy([button], true, 'Cancelling…');
   clearCardError(li);
 
-  const { error } = await supabase
-    .from('friend_requests')
-    .delete()
-    .eq('id', request.id)
-    .eq('status', 'pending');
+  try {
+    const { error } = await supabase
+      .from('friend_requests')
+      .delete()
+      .eq('id', request.id)
+      .eq('status', 'pending');
 
-  if (error) {
-    console.error('[requests] Could not cancel request:', error);
-    setBusy([button], false);
-    showCardError(li, 'Could not cancel. Please try again.');
-    return;
+    if (error) {
+      console.error('[requests] Could not cancel request:', error);
+      setBusy([button], false);
+      showCardError(li, 'Could not cancel. Please try again.');
+      return;
+    }
+
+    sent = sent.filter((r) => r.id !== request.id);
+    removeCard(li, 'sent');
+    els.countSent.textContent = sent.length;
+    els.empties.sent.hidden = els.lists.sent.children.length > 0;
+    announce(`Cancelled your request to ${displayName(person)}.`);
+  } finally {
+    endAction();
   }
+}
 
-  sent = sent.filter((r) => r.id !== request.id);
+// Remove a card without losing keyboard focus: move it to the next card's
+// first button, else the previous card's, else the active tab.
+function removeCard(li, kind) {
+  const neighbour = li.nextElementSibling || li.previousElementSibling;
   li.remove();
-  els.countSent.textContent = sent.length;
-  els.empties.sent.hidden = els.lists.sent.children.length > 0;
-  announce(`Cancelled your request to ${displayName(person)}.`);
+  const target = neighbour?.querySelector('button, a') ||
+    els.tabs.find((tab) => tab.dataset.tab === kind);
+  target?.focus();
 }
 
 function acceptedMessage(person) {
   const p = document.createElement('p');
   p.className = 'request-done';
-  p.append(document.createTextNode('You are now friends 🎉'));
+  const text = document.createElement('span');
+  text.className = 'request-done-text';
+  text.append(icon('celebration'), document.createTextNode('You are now friends'));
+  p.append(text);
 
   const chat = document.createElement('a');
   chat.className = 'btn btn-primary';
@@ -314,8 +359,11 @@ function acceptedMessage(person) {
 }
 
 function setBusy(buttons, busy, label) {
+  // Screen readers hear the button's aria-label, so announce the loading text too.
+  if (busy && label) announce(label);
   buttons.forEach((b) => {
     b.disabled = busy;
+    b.setAttribute('aria-busy', String(busy));
     if (busy) {
       b.dataset.label = b.lastChild.textContent;
       if (label && b === buttons[0]) b.lastChild.textContent = label;
@@ -347,10 +395,18 @@ function announce(message) {
 function setupTabs() {
   els.tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => showTab(tab.dataset.tab, true));
-    // Left / right arrow keys move between tabs.
+    // Arrow keys move between tabs; Home / End jump to the first / last tab.
     tab.addEventListener('keydown', (event) => {
-      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-      const next = els.tabs[(index + (event.key === 'ArrowRight' ? 1 : -1) + els.tabs.length) % els.tabs.length];
+      const last = els.tabs.length - 1;
+      const targets = {
+        ArrowRight: index === last ? 0 : index + 1,
+        ArrowLeft: index === 0 ? last : index - 1,
+        Home: 0,
+        End: last,
+      };
+      if (!(event.key in targets)) return;
+      event.preventDefault();
+      const next = els.tabs[targets[event.key]];
       showTab(next.dataset.tab, true);
       next.focus();
     });
@@ -378,7 +434,14 @@ function listenForChanges() {
   let timer = null;
   const reload = () => {
     clearTimeout(timer);
-    timer = setTimeout(load, 300);
+    timer = setTimeout(() => {
+      // Wait until the user's own action has finished (see startAction / endAction).
+      if (actionsInFlight > 0) {
+        reloadWanted = true;
+      } else {
+        load();
+      }
+    }, 300);
   };
 
   supabase

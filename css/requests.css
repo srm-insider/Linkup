@@ -173,9 +173,18 @@
 }
 
 @media (hover: hover) {
-  .btn-accept:hover {
+  .btn-accept:not(:disabled):hover {
     background: var(--linkup-yellow);
   }
+}
+
+/* Disabled buttons keep their colour on hover (overrides global .btn-outline:hover). */
+.request-actions .btn-outline:disabled {
+  background: var(--linkup-surface);
+}
+
+.request-actions .btn-accept:disabled {
+  background: var(--linkup-mint);
 }
 
 .request-actions .btn:focus-visible {
@@ -216,6 +225,16 @@
   justify-content: space-between;
   gap: var(--linkup-space-sm);
   font-weight: 600;
+}
+
+.request-done-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.request-done .material-symbols-outlined {
+  font-size: 20px;
 }
 
 .request-error {
