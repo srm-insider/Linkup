@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages — Linkup</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/chat.css">
+</head>
+
+<body class="chat-page">
+
+  <header id="navbar">
+    <nav class="chat-fallback-nav" aria-label="Navigation">
+      <a class="chat-brand" href="discover.html">Linkup<span>.</span></a>
+      <a href="discover.html">Discover</a>
+      <a href="requests.html">Requests</a>
+      <a href="chat.html" aria-current="page">Chat</a>
+      <a href="profile.html">Profile</a>
+    </nav>
+  </header>
+
+  <main class="container chat-wrapper">
+
+    <div class="chat-heading">
+      <h1>Messages</h1>
+      <p class="chip" id="chat-status">Sample conversations</p>
+    </div>
+
+    <div class="card chat-layout" id="chat-layout">
+
+      <aside class="chat-sidebar" aria-label="Friends">
+
+        <div class="chat-sidebar-heading">
+          <h2>Friends</h2>
+        </div>
+
+        <label class="chat-visually-hidden" for="friend-search">
+          Search friends
+        </label>
+
+        <input class="input"
+               id="friend-search"
+               type="search"
+               placeholder="Search friends…"
+               autocomplete="off">
+
+        <div id="friend-list"
+             class="chat-friend-list"
+             aria-label="Sample friends">
+
+          <p class="chat-empty">No conversations to display.</p>
+
+        </div>
+
+      </aside>
+
+      <section class="chat-conversation" aria-label="Conversation">
+
+        <header class="chat-conversation-header">
+
+          <button class="btn btn-outline chat-small-button chat-back"
+                  id="chat-back"
+                  type="button"
+                  aria-label="Back to friends">←</button>
+
+          <div class="chat-avatar"
+               id="header-avatar"
+               aria-hidden="true">?</div>
+
+          <div class="chat-person">
+            <h2 id="friend-name">Select a friend</h2>
+            <p id="friend-username">Start a conversation</p>
+          </div>
+
+        </header>
+
+        <div id="messages"
+             class="chat-messages"
+             role="log"
+             aria-label="Messages"
+             aria-live="polite">
+
+          <p class="chat-empty">
+            Choose a friend to start chatting.
+          </p>
+
+        </div>
+
+        <form id="message-form" class="chat-composer">
+
+          <label class="chat-visually-hidden" for="message-input">
+            Message
+          </label>
+
+          <input class="input"
+                 id="message-input"
+                 type="text"
+                 maxlength="2000"
+                 placeholder="Write a message…"
+                 autocomplete="off"
+                 required
+                 disabled>
+
+          <button class="btn btn-primary"
+                  id="send-button"
+                  type="submit"
+                  disabled>Send</button>
+
+        </form>
+
+      </section>
+
+    </div>
+
+  </main>
+
+  <script src="../js/chat.js" defer></script>
+
+</body>
+</html>
