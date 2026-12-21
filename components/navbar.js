@@ -1,4 +1,5 @@
-﻿/**
+
+/**
  * Linkup Navbar Component
  * Task: T2
  * Developer: Kavya Verma
@@ -22,7 +23,6 @@ function loadNavbarCSS() {
 
 export function renderNavbar({
   activePage = 'discover',
-  profile = {},
   pendingRequests = 0
 } = {}) {
   const navItems = [
@@ -31,14 +31,14 @@ export function renderNavbar({
     { name: 'Chat', href: 'chat.html', page: 'chat' }
   ];
 
-  const avatar = profile.avatar_url ||
-    'https://ui-avatars.com/api/?name=User&background=random';
+  // TODO(T13): Connect Kalp's shared pending-request count function here.
 
-  const fullName = profile.full_name || 'User';
-  const username = profile.username || 'user';
+  const safePendingRequests = Number.isFinite(Number(pendingRequests))
+    ? Math.max(0, Number(pendingRequests))
+    : 0;
 
-  const requestBadge = pendingRequests > 0
-    ? `<span class="navbar-badge">${pendingRequests}</span>`
+  const requestBadge = safePendingRequests > 0
+    ? `<span class="navbar-badge">${safePendingRequests}</span>`
     : '';
 
   const createNavLinks = () => {
@@ -68,12 +68,12 @@ export function renderNavbar({
 
         <a href="../pages/profile.html" class="navbar-user">
           <img
-            src="${avatar}"
-            alt="${fullName}"
+            src=""
+            alt=""
             class="navbar-avatar"
           >
 
-          <span class="navbar-username">@${username}</span>
+          <span class="navbar-username"></span>
         </a>
 
         <button
@@ -112,6 +112,41 @@ export function initNavbar(options = {}) {
   }
 
   navbar.innerHTML = renderNavbar(options);
+
+  // Insert database-provided profile information safely.
+  const profile = options.profile || {};
+
+  const avatar = navbar.querySelector('.navbar-avatar');
+  const username = navbar.querySelector('.navbar-username');
+
+  const fullName = String(profile.full_name || 'User');
+  const profileUsername = String(profile.username || 'user');
+
+  const defaultAvatar =
+    'https://ui-avatars.com/api/?name=User&background=random';
+
+  let avatarUrl = defaultAvatar;
+
+  if (profile.avatar_url) {
+    try {
+      const parsedUrl = new URL(profile.avatar_url);
+
+      if (parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:') {
+        avatarUrl = parsedUrl.href;
+      }
+    } catch {
+      console.warn('Invalid profile avatar URL. Using default avatar.');
+    }
+  }
+
+  if (avatar) {
+    avatar.src = avatarUrl;
+    avatar.alt = fullName;
+  }
+
+  if (username) {
+    username.textContent = `@${profileUsername}`;
+  }
 
   const logoutButton = navbar.querySelector('#navbarLogout');
 

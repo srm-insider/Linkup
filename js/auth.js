@@ -1,4 +1,5 @@
-﻿import { supabase } from './supabase.js';
+
+import { supabase } from './supabase.js';
 
 // T5: Auth page UI, tab switching, password visibility, and inline validation.
 
@@ -203,8 +204,9 @@ export async function logout() {
 
     if (error) throw error;
 
+    // Redirect to the Linkup landing page after logout.
     window.location.replace(
-      new URL('../pages/auth.html', import.meta.url).href
+      new URL('../index.html', import.meta.url).href
     );
   } catch (error) {
     console.error('Logout failed:', error);
@@ -217,4 +219,3 @@ export async function logout() {
 // Add the click listener for #google-login-btn using
 // supabase.auth.signInWithOAuth below this block.
 // ============================================================
-
