@@ -1,0 +1,432 @@
+// T13: Friend requests page.
+// Received tab: pending requests sent to me, with Accept / Decline.
+// Sent tab: my pending requests, with Cancel.
+// Accepting sets status to 'accepted', which makes us friends and unlocks chat.
+// The list refreshes live (Supabase Realtime) when a request changes.
+
+import { supabase } from './supabase.js';
+import { requireAuth } from './guard.js';
+import { initNavbar } from '../components/navbar.js';
+
+const els = {
+  tabs: [...document.querySelectorAll('.requests-tab')],
+  countReceived: document.getElementById('count-received'),
+  countSent: document.getElementById('count-sent'),
+  status: document.getElementById('requests-status'),
+  loading: document.getElementById('loading-list'),
+  panels: {
+    received: document.getElementById('panel-received'),
+    sent: document.getElementById('panel-sent'),
+  },
+  lists: {
+    received: document.getElementById('list-received'),
+    sent: document.getElementById('list-sent'),
+  },
+  empties: {
+    received: document.getElementById('empty-received'),
+    sent: document.getElementById('empty-sent'),
+  },
+  error: document.getElementById('error-state'),
+  retry: document.getElementById('retry-btn'),
+};
+
+let me = null;                 // my profile row (for the navbar)
+let received = [];             // pending requests sent to me
+let sent = [];                 // pending requests I sent
+const profilesById = new Map();
+let activeTab = window.location.hash === '#sent' ? 'sent' : 'received';
+
+init();
+
+async function init() {
+  const auth = await requireAuth();
+  // guard.js has already redirected logged-out or not-onboarded users.
+  if (!auth?.user) return;
+
+  const { data: ownProfile } = await supabase
+    .from('profiles')
+    .select('id, username, full_name, avatar_url')
+    .eq('id', auth.user.id)
+    .maybeSingle();
+  me = ownProfile || { id: auth.user.id };
+
+  setupTabs();
+  await load();
+  listenForChanges();
+}
+
+// ---------- Loading ----------
+
+async function load() {
+  try {
+    const { data: rows, error } = await supabase
+      .from('friend_requests')
+      .select('id, sender_id, receiver_id, status, created_at')
+      .eq('status', 'pending')
+      .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    received = rows.filter((r) => r.receiver_id === me.id);
+    sent = rows.filter((r) => r.sender_id === me.id);
+
+    await loadProfiles(rows.map((r) => (r.sender_id === me.id ? r.receiver_id : r.sender_id)));
+
+    els.error.hidden = true;
+    render();
+  } catch (error) {
+    console.error('[requests] Failed to load:', error);
+    els.loading.hidden = true;
+    Object.values(els.panels).forEach((p) => { p.hidden = true; });
+    els.error.hidden = false;
+    renderNavbar();
+  }
+}
+
+// Fetch names and photos for anyone we have not loaded yet.
+async function loadProfiles(ids) {
+  const missing = [...new Set(ids)].filter((id) => !profilesById.has(id));
+  if (missing.length === 0) return;
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username, full_name, avatar_url')
+    .in('id', missing);
+
+  if (error) throw error;
+  (data || []).forEach((p) => profilesById.set(p.id, p));
+}
+
+// ---------- Rendering ----------
+
+function render() {
+  els.loading.hidden = true;
+
+  els.countReceived.textContent = received.length;
+  els.countSent.textContent = sent.length;
+
+  renderList('received', received);
+  renderList('sent', sent);
+  showTab(activeTab, false);
+  renderNavbar();
+}
+
+function renderList(kind, rows) {
+  const list = els.lists[kind];
+  // Keep cards that are showing an "accepted" message until the user leaves.
+  const keep = [...list.querySelectorAll('[data-keep="true"]')];
+  const keepIds = new Set(keep.map((li) => li.dataset.id));
+
+  const cards = rows
+    .filter((r) => !keepIds.has(String(r.id)))
+    .map((r) => (kind === 'received' ? receivedCard(r) : sentCard(r)));
+
+  list.replaceChildren(...keep, ...cards);
+  els.empties[kind].hidden = list.children.length > 0;
+}
+
+function renderNavbar() {
+  initNavbar({ activePage: 'requests', profile: me, pendingRequests: received.length });
+}
+
+function receivedCard(request) {
+  const person = profilesById.get(request.sender_id) || { id: request.sender_id };
+  const li = cardShell(request, person, `Sent you a request · ${timeAgo(request.created_at)}`);
+
+  const actions = document.createElement('div');
+  actions.className = 'request-actions';
+
+  const accept = actionButton('Accept', 'check', 'btn btn-accept');
+  accept.setAttribute('aria-label', `Accept friend request from ${displayName(person)}`);
+  const decline = actionButton('Decline', 'close', 'btn btn-outline');
+  decline.setAttribute('aria-label', `Decline friend request from ${displayName(person)}`);
+
+  accept.addEventListener('click', () => respond(request, person, 'accepted', li, [accept, decline]));
+  decline.addEventListener('click', () => respond(request, person, 'declined', li, [accept, decline]));
+
+  actions.append(accept, decline);
+  li.append(actions);
+  return li;
+}
+
+function sentCard(request) {
+  const person = profilesById.get(request.receiver_id) || { id: request.receiver_id };
+  const li = cardShell(request, person, `Sent ${timeAgo(request.created_at)}`);
+
+  const pending = document.createElement('span');
+  pending.className = 'request-pending';
+  pending.append(icon('schedule'), document.createTextNode('Pending'));
+  li.querySelector('.request-info').append(pending);
+
+  const actions = document.createElement('div');
+  actions.className = 'request-actions';
+  const cancel = actionButton('Cancel', 'undo', 'btn btn-outline');
+  cancel.setAttribute('aria-label', `Cancel friend request to ${displayName(person)}`);
+  cancel.addEventListener('click', () => cancelRequest(request, person, li, cancel));
+  actions.append(cancel);
+  li.append(actions);
+  return li;
+}
+
+// Shared layout: photo, name (links to their profile), @username, one line of detail.
+function cardShell(request, person, detail) {
+  const li = document.createElement('li');
+  li.className = 'card request-card';
+  li.dataset.id = String(request.id);
+
+  const personEl = document.createElement('div');
+  personEl.className = 'request-person';
+  personEl.append(avatar(person));
+
+  const info = document.createElement('div');
+  info.className = 'request-info';
+
+  const name = document.createElement('a');
+  name.className = 'request-name';
+  name.href = `profile.html?id=${encodeURIComponent(person.id)}`;
+  name.textContent = displayName(person);
+
+  const meta = document.createElement('span');
+  meta.className = 'request-meta';
+  meta.textContent = person.username ? `@${person.username} · ${detail}` : detail;
+
+  info.append(name, meta);
+  personEl.append(info);
+  li.append(personEl);
+  return li;
+}
+
+function avatar(person) {
+  const url = safeImageUrl(person.avatar_url);
+  if (url) {
+    const img = document.createElement('img');
+    img.className = 'request-avatar';
+    img.src = url;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.addEventListener('error', () => img.replaceWith(initialsAvatar(person)), { once: true });
+    return img;
+  }
+  return initialsAvatar(person);
+}
+
+function initialsAvatar(person) {
+  const div = document.createElement('div');
+  div.className = 'request-avatar';
+  div.setAttribute('aria-hidden', 'true');
+  div.textContent = initials(displayName(person));
+  return div;
+}
+
+function actionButton(label, iconName, className) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.append(icon(iconName), document.createTextNode(label));
+  return button;
+}
+
+function icon(name) {
+  const span = document.createElement('span');
+  span.className = 'material-symbols-outlined';
+  span.setAttribute('aria-hidden', 'true');
+  span.textContent = name;
+  return span;
+}
+
+// ---------- Actions ----------
+
+// Accept or decline. Only the receiver may do this (enforced by the database).
+async function respond(request, person, status, li, buttons) {
+  setBusy(buttons, true, status === 'accepted' ? 'Accepting…' : 'Declining…');
+  clearCardError(li);
+
+  const { data, error } = await supabase
+    .from('friend_requests')
+    .update({ status })
+    .eq('id', request.id)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle();
+
+  if (error || !data) {
+    // No row back means it was cancelled or already answered.
+    console.error('[requests] Could not update request:', error);
+    setBusy(buttons, false);
+    showCardError(li, error ? 'Something went wrong. Please try again.' : 'This request is no longer available.');
+    if (!error) setTimeout(load, 1200);
+    return;
+  }
+
+  received = received.filter((r) => r.id !== request.id);
+
+  if (status === 'accepted') {
+    // Keep the card with a "now friends" message and a link to chat.
+    li.dataset.keep = 'true';
+    li.querySelector('.request-actions').replaceWith(acceptedMessage(person));
+    announce(`You and ${displayName(person)} are now friends.`);
+  } else {
+    li.remove();
+    announce(`Declined the request from ${displayName(person)}.`);
+  }
+
+  els.countReceived.textContent = received.length;
+  els.empties.received.hidden = els.lists.received.children.length > 0;
+  renderNavbar();
+}
+
+async function cancelRequest(request, person, li, button) {
+  setBusy([button], true, 'Cancelling…');
+  clearCardError(li);
+
+  const { error } = await supabase
+    .from('friend_requests')
+    .delete()
+    .eq('id', request.id)
+    .eq('status', 'pending');
+
+  if (error) {
+    console.error('[requests] Could not cancel request:', error);
+    setBusy([button], false);
+    showCardError(li, 'Could not cancel. Please try again.');
+    return;
+  }
+
+  sent = sent.filter((r) => r.id !== request.id);
+  li.remove();
+  els.countSent.textContent = sent.length;
+  els.empties.sent.hidden = els.lists.sent.children.length > 0;
+  announce(`Cancelled your request to ${displayName(person)}.`);
+}
+
+function acceptedMessage(person) {
+  const p = document.createElement('p');
+  p.className = 'request-done';
+  p.append(document.createTextNode('You are now friends 🎉'));
+
+  const chat = document.createElement('a');
+  chat.className = 'btn btn-primary';
+  chat.href = `chat.html?id=${encodeURIComponent(person.id)}`;
+  chat.append(icon('chat'), document.createTextNode('Message'));
+  p.append(chat);
+  return p;
+}
+
+function setBusy(buttons, busy, label) {
+  buttons.forEach((b) => {
+    b.disabled = busy;
+    if (busy) {
+      b.dataset.label = b.lastChild.textContent;
+      if (label && b === buttons[0]) b.lastChild.textContent = label;
+    } else if (b.dataset.label) {
+      b.lastChild.textContent = b.dataset.label;
+    }
+  });
+}
+
+function showCardError(li, message) {
+  const p = document.createElement('p');
+  p.className = 'request-error';
+  p.setAttribute('role', 'alert');
+  p.textContent = message;
+  li.append(p);
+}
+
+function clearCardError(li) {
+  li.querySelector('.request-error')?.remove();
+}
+
+function announce(message) {
+  els.status.classList.remove('is-error');
+  els.status.textContent = message;
+}
+
+// ---------- Tabs ----------
+
+function setupTabs() {
+  els.tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => showTab(tab.dataset.tab, true));
+    // Left / right arrow keys move between tabs.
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      const next = els.tabs[(index + (event.key === 'ArrowRight' ? 1 : -1) + els.tabs.length) % els.tabs.length];
+      showTab(next.dataset.tab, true);
+      next.focus();
+    });
+  });
+}
+
+function showTab(name, updateHash) {
+  activeTab = name;
+  els.tabs.forEach((tab) => {
+    const selected = tab.dataset.tab === name;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  Object.entries(els.panels).forEach(([key, panel]) => {
+    panel.hidden = key !== name || !els.error.hidden;
+  });
+  if (updateHash) history.replaceState(null, '', name === 'sent' ? '#sent' : '#received');
+}
+
+// ---------- Realtime ----------
+
+// Reload when a request to or from me is created, answered or cancelled.
+function listenForChanges() {
+  let timer = null;
+  const reload = () => {
+    clearTimeout(timer);
+    timer = setTimeout(load, 300);
+  };
+
+  supabase
+    .channel(`requests-${me.id}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${me.id}` }, reload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests', filter: `sender_id=eq.${me.id}` }, reload)
+    .subscribe();
+}
+
+els.retry.addEventListener('click', () => {
+  els.error.hidden = true;
+  els.loading.hidden = false;
+  load();
+});
+
+// ---------- Helpers ----------
+
+function displayName(person) {
+  return person.full_name || person.username || 'Linkup user';
+}
+
+function initials(name) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('') || '?';
+}
+
+function timeAgo(iso) {
+  const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? 'yesterday' : `${days} days ago`;
+}
+
+// Only allow normal web links for photos.
+function safeImageUrl(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}

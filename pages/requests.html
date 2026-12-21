@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Accept, decline and track your Linkup friend requests.">
+  <title>Requests | Linkup</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/requests.css">
+</head>
+<body class="requests-body">
+  <header id="navbar"></header>
+
+  <main class="requests-page container">
+    <section class="requests-intro" aria-labelledby="requests-heading">
+      <h1 id="requests-heading">Friend requests</h1>
+      <p class="requests-subtitle">Accept a request to start chatting.</p>
+    </section>
+
+    <div class="requests-tabs" role="tablist" aria-label="Friend requests">
+      <button type="button" role="tab" class="requests-tab active" id="tab-received"
+              aria-selected="true" aria-controls="panel-received" data-tab="received">
+        Received <span class="requests-tab-count" id="count-received">0</span>
+      </button>
+      <button type="button" role="tab" class="requests-tab" id="tab-sent"
+              aria-selected="false" aria-controls="panel-sent" data-tab="sent" tabindex="-1">
+        Sent <span class="requests-tab-count" id="count-sent">0</span>
+      </button>
+    </div>
+
+    <p class="requests-status" id="requests-status" role="status" aria-live="polite"></p>
+
+    <!-- Shown while requests load -->
+    <div class="requests-list" id="loading-list" aria-hidden="true">
+      <div class="card request-card is-skeleton"></div>
+      <div class="card request-card is-skeleton"></div>
+    </div>
+
+    <section class="requests-panel" id="panel-received" role="tabpanel" aria-labelledby="tab-received" hidden>
+      <ul class="requests-list" id="list-received"></ul>
+      <div class="card requests-empty" id="empty-received" hidden>
+        <h2>No requests yet</h2>
+        <p>When someone sends you a friend request, it will show up here.</p>
+        <a class="btn btn-primary" href="discover.html">Find people</a>
+      </div>
+    </section>
+
+    <section class="requests-panel" id="panel-sent" role="tabpanel" aria-labelledby="tab-sent" hidden>
+      <ul class="requests-list" id="list-sent"></ul>
+      <div class="card requests-empty" id="empty-sent" hidden>
+        <h2>No pending requests</h2>
+        <p>Requests you send from Discover wait here until they are answered.</p>
+        <a class="btn btn-primary" href="discover.html">Find people</a>
+      </div>
+    </section>
+
+    <div class="card requests-empty" id="error-state" hidden>
+      <h2>Could not load requests</h2>
+      <p>Check your connection and try again.</p>
+      <button type="button" class="btn btn-outline" id="retry-btn">Try again</button>
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="../components/footer.js" defer></script>
+  <script type="module" src="../js/requests.js"></script>
+</body>
+</html>

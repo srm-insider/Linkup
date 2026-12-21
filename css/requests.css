@@ -1,0 +1,307 @@
+/* =================================
+   LINKUP FRIEND REQUESTS — T13
+   Mobile-first. Colours, fonts, radius, shadows and spacing come from global.css.
+================================= */
+
+/* Leave room for the navbar's fixed bottom tab bar on phones. */
+.requests-body {
+  padding-bottom: 64px;
+}
+
+.requests-page {
+  padding-top: var(--linkup-space-lg);
+  padding-bottom: var(--linkup-space-xl);
+  min-height: 70vh;
+  max-width: 760px;
+}
+
+.requests-intro h1 {
+  margin: 0;
+  font: 700 28px/1.2 var(--font-display);
+}
+
+.requests-subtitle {
+  margin: var(--linkup-space-xs) 0 0;
+  color: var(--linkup-muted);
+  font-size: 15px;
+}
+
+/* ---------- Tabs ---------- */
+
+.requests-tabs {
+  display: flex;
+  gap: var(--linkup-space-sm);
+  margin-top: var(--linkup-space-lg);
+}
+
+.requests-tab {
+  flex: 1;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--linkup-space-sm);
+  padding: var(--linkup-space-sm) var(--linkup-space-md);
+  border: 2px solid var(--linkup-outline);
+  border-radius: var(--linkup-radius-pill);
+  background: var(--linkup-surface);
+  color: var(--linkup-ink);
+  font: 700 15px/20px var(--font-body);
+  transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.requests-tab.active {
+  background: var(--linkup-yellow);
+  box-shadow: var(--linkup-shadow-sm);
+}
+
+@media (hover: hover) {
+  .requests-tab:not(.active):hover {
+    background: var(--linkup-surface-container);
+  }
+}
+
+.requests-tab-count {
+  min-width: 24px;
+  padding: 0 var(--linkup-space-sm);
+  border-radius: var(--linkup-radius-pill);
+  background: var(--linkup-ink);
+  color: var(--linkup-surface);
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.requests-status {
+  min-height: 20px;
+  margin: var(--linkup-space-md) 0 var(--linkup-space-sm);
+  color: var(--linkup-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.requests-status.is-error {
+  color: var(--linkup-error);
+}
+
+/* ---------- Request cards ---------- */
+
+.requests-list {
+  display: grid;
+  /* minmax(0, 1fr) lets long names shrink and truncate instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--linkup-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--linkup-space-md);
+}
+
+.request-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.request-avatar {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--linkup-outline);
+  border-radius: var(--linkup-radius-pill);
+  background: var(--linkup-lavender);
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 18px/1 var(--font-display);
+  color: var(--linkup-ink);
+}
+
+.request-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.request-name {
+  display: block;
+  font: 700 17px/1.25 var(--font-display);
+  color: var(--linkup-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.request-name:hover,
+.request-name:focus-visible {
+  text-decoration: underline;
+}
+
+.request-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--linkup-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.request-actions {
+  display: flex;
+  gap: var(--linkup-space-sm);
+}
+
+.request-actions .btn {
+  flex: 1;
+  min-height: 44px;
+  padding-left: var(--linkup-space-md);
+  padding-right: var(--linkup-space-md);
+}
+
+.request-actions .material-symbols-outlined {
+  font-size: 20px;
+}
+
+.btn-accept {
+  background: var(--linkup-mint);
+  color: var(--linkup-ink);
+}
+
+@media (hover: hover) {
+  .btn-accept:hover {
+    background: var(--linkup-yellow);
+  }
+}
+
+.request-actions .btn:focus-visible {
+  outline: 2px solid var(--linkup-blue);
+  outline-offset: 3px;
+}
+
+.request-actions .btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+  box-shadow: none;
+  transform: none;
+}
+
+.request-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 12px;
+  border: 2px solid var(--linkup-outline);
+  border-radius: var(--linkup-radius-pill);
+  background: var(--linkup-surface-container);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.request-pending .material-symbols-outlined {
+  font-size: 16px;
+}
+
+/* Shown in place of the buttons once a request is accepted. */
+.request-done {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--linkup-space-sm);
+  font-weight: 600;
+}
+
+.request-error {
+  margin: 0;
+  color: var(--linkup-error);
+  font-size: 13px;
+}
+
+/* ---------- Loading, empty and error states ---------- */
+
+.request-card.is-skeleton {
+  min-height: 140px;
+  background: var(--linkup-surface-container);
+  box-shadow: none;
+  animation: requests-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes requests-pulse {
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .request-card.is-skeleton {
+    animation: none;
+  }
+
+  .requests-tab {
+    transition: none;
+  }
+}
+
+.requests-empty {
+  text-align: center;
+  padding: var(--linkup-space-xl) var(--linkup-space-lg);
+}
+
+.requests-empty h2 {
+  margin: 0 0 var(--linkup-space-sm);
+  font: 700 20px/1.3 var(--font-display);
+}
+
+.requests-empty p {
+  margin: 0 auto var(--linkup-space-md);
+  max-width: 36ch;
+  color: var(--linkup-muted);
+}
+
+/* ---------- Larger screens ---------- */
+
+@media (min-width: 600px) {
+  .request-card {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .request-person {
+    flex: 1;
+  }
+
+  .request-actions {
+    flex-shrink: 0;
+  }
+
+  .request-actions .btn {
+    flex: none;
+  }
+
+  .request-done {
+    flex: 1;
+  }
+}
+
+@media (min-width: 769px) {
+  .requests-body {
+    padding-bottom: 0;
+  }
+
+  .requests-page {
+    padding-top: var(--linkup-space-xl);
+  }
+
+  .requests-intro h1 {
+    font-size: 36px;
+  }
+
+  .requests-tabs {
+    max-width: 360px;
+  }
+}
