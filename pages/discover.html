@@ -13,44 +13,7 @@
 </head>
 <body>
 
-  <!-- Top navbar -->
-  <header class="topbar">
-    <div class="topbar__inner container">
-      <a href="#" class="brand" aria-label="Linkup home">
-        <span class="brand__mark"><span class="material-symbols-outlined">forum</span></span>
-        <span class="brand__name">Linkup</span>
-      </a>
-
-      <nav class="topnav" aria-label="App navigation">
-        <a href="#discover" class="topnav__link is-active" aria-current="page">
-          <span class="material-symbols-outlined">explore</span>Discover
-        </a>
-        <a href="#requests" class="topnav__link">
-          <span class="material-symbols-outlined">group_add</span>Requests
-          <span class="badge">3</span>
-        </a>
-        <a href="#chat" class="topnav__link">
-          <span class="material-symbols-outlined">chat_bubble</span>Chat
-        </a>
-      </nav>
-
-      <div class="profile">
-        <button id="profile-btn" class="profile__btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Open profile menu">
-          <span class="avatar avatar--sm">MP</span>
-          <span class="material-symbols-outlined">expand_more</span>
-        </button>
-        <div id="profile-menu" class="menu" role="menu" hidden>
-          <div class="menu__head">
-            <strong>Maya Patel</strong>
-            <span>@mayapatel</span>
-          </div>
-          <a href="#profile" role="menuitem">My profile</a>
-          <a href="#settings" role="menuitem">Settings</a>
-          <a href="#logout" role="menuitem" class="menu__danger">Log out</a>
-        </div>
-      </div>
-    </div>
-  </header>
+  <header id="navbar"></header>
 
   <!-- Main -->
   <main class="discover container">
@@ -77,14 +40,11 @@
     <p id="empty" class="empty" hidden>No one matches that search yet. Try a different interest.</p>
   </main>
 
-  <!-- Mobile bottom tab bar -->
-  <nav class="tabbar" aria-label="Mobile navigation">
-    <a href="#discover" class="tabbar__link is-active" aria-current="page"><span class="material-symbols-outlined">explore</span>Discover</a>
-    <a href="#requests" class="tabbar__link"><span class="material-symbols-outlined">group_add</span>Requests<span class="badge badge--float">3</span></a>
-    <a href="#chat" class="tabbar__link"><span class="material-symbols-outlined">chat_bubble</span>Chat</a>
-    <a href="#profile" class="tabbar__link"><span class="material-symbols-outlined">person</span>Profile</a>
-  </nav>
 
   <script src="../js/discover.js"></script>
+  <script type="module">
+    import { mountAppShell } from '../js/app-shell.js';
+    mountAppShell('discover');
+  </script>
 </body>
 </html>

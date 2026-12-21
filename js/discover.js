@@ -183,6 +183,8 @@
   // ---------- Profile dropdown ----------
   const menuBtn = document.getElementById("profile-btn");
   const menu = document.getElementById("profile-menu");
+  // The page now uses the shared navbar, which has its own profile link.
+  if (!menuBtn || !menu) return;
 
   function setMenu(open) {
     menu.hidden = !open;
