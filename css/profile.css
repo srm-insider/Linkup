@@ -248,8 +248,8 @@ textarea:focus-visible {
 }
 
 .profile-message.error {
-  background: #FEE2E2;
-  color: #991B1B;
+  background: var(--linkup-error);
+  color: var(--linkup-surface);
 }
 
 .profile-message.info {
