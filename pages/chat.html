@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+
   <link rel="stylesheet" href="../css/global.css">
   <link rel="stylesheet" href="../css/chat.css">
 </head>
@@ -30,7 +32,7 @@
 
     <div class="chat-heading">
       <h1>Messages</h1>
-      <p class="chip" id="chat-status">Sample conversations</p>
+      <p class="chip" id="chat-status" role="status">Connecting…</p>
     </div>
 
     <div class="card chat-layout" id="chat-layout">
@@ -53,7 +55,7 @@
 
         <div id="friend-list"
              class="chat-friend-list"
-             aria-label="Sample friends">
+             aria-label="Friends">
 
           <p class="chat-empty">No conversations to display.</p>
 
@@ -121,11 +123,7 @@
 
   </main>
 
-  <script src="../js/chat.js" defer></script>
-  <script type="module">
-    import { mountAppShell } from '../js/app-shell.js';
-    mountAppShell('chat');
-  </script>
+  <script type="module" src="../js/chat.js"></script>
 
 </body>
 </html>

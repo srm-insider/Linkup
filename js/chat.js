@@ -1,595 +1,498 @@
+// Linkup — Chat page (T14 layout by Anish; T15 real-time messages wired up).
+// Lists your accepted friends, loads the conversation with the one you pick,
+// sends messages to Supabase and shows new ones live through Realtime.
+// Open a chat directly with chat.html?id=<friend's user id>.
+import { supabase } from './supabase.js';
+import { mountAppShell } from './app-shell.js';
 
-const friends = [
-    { id: 1, name: "A", username: "a" },
-    { id: 2, name: "B", username: "b" },
-    { id: 3, name: "C", username: "c" },
-    { id: 4, name: "D", username: "d" }
-];
+const friendList = document.getElementById('friend-list');
+const search = document.getElementById('friend-search');
+const messagesEl = document.getElementById('messages');
+const input = document.getElementById('message-input');
+const send = document.getElementById('send-button');
+const layout = document.getElementById('chat-layout');
+const messageForm = document.getElementById('message-form');
+const statusChip = document.getElementById('chat-status');
+const nameEl = document.getElementById('friend-name');
+const usernameEl = document.getElementById('friend-username');
+const headerAvatar = document.getElementById('header-avatar');
 
-const conversations = {
-    1: [
-        { text: "Hey! 👋", own: false, time: "10:30 AM" },
-        { text: "Hello! How are you?", own: true, time: "10:31 AM" },
-        { text: "Good, what about you?", own: false, time: "10:32 AM" }
-    ],
+const MAX_LENGTH = 2000;
 
-    2: [
-        { text: "What are you doing?", own: false, time: "11:15 AM" }
-    ],
+let me = null;
+let friends = [];            // [{ id, full_name, username, avatar_url }]
+let selected = null;         // friend object
+const conversations = new Map(); // friendId → [message] (only loaded ones)
+const lastMessage = new Map();   // friendId → newest message
+const unread = new Set();        // friendIds with new messages you haven't opened
+const seenIds = new Set();       // message ids already shown (dedupe realtime vs. insert)
+let loadingConversation = null;
 
-    3: [
-        { text: "Hello!", own: false, time: "12:05 PM" }
-    ],
-
-    4: []
-};
-
-const friendList = document.getElementById("friend-list");
-const search = document.getElementById("friend-search");
-const messages = document.getElementById("messages");
-const input = document.getElementById("message-input");
-const send = document.getElementById("send-button");
-const layout = document.getElementById("chat-layout");
-const messageForm = document.getElementById("message-form");
-
-let selected = null;
-let attachment = null;
-
-
-// Create attachment and emoji toolbar
-
-const toolbar = document.createElement("div");
-
-toolbar.className = "chat-tools";
-
+// ---------- emoji picker (kept from the T14 layout) ----------
+const toolbar = document.createElement('div');
+toolbar.className = 'chat-tools';
 toolbar.innerHTML = `
-    <div class="attachment-preview" id="attachment-preview" hidden>
-        <span id="attachment-name"></span>
-        <button type="button" id="remove-attachment">
-            Remove
-        </button>
-    </div>
-
-    <div id="emoji-picker" class="emoji-picker" hidden></div>
-
-    <div class="chat-tool-buttons">
-
-        <button type="button"
-                class="chat-tool"
-                id="emoji-button"
-                aria-label="Choose emoji"
-                aria-expanded="false">
-            😊
-        </button>
-
-        <button type="button"
-                class="chat-tool"
-                id="photo-button"
-                aria-label="Attach photo">
-            📷
-        </button>
-
-        <button type="button"
-                class="chat-tool gif-button"
-                id="gif-button"
-                aria-label="Attach GIF">
-            GIF
-        </button>
-
-        <input type="file"
-               id="photo-upload"
-               accept="image/jpeg,image/png,image/webp,image/gif"
-               hidden>
-
-        <input type="file"
-               id="gif-upload"
-               accept="image/gif"
-               hidden>
-
-    </div>
-
-    <p id="attachment-error" role="alert" hidden></p>
-`;
-
+  <div id="emoji-picker" class="emoji-picker" hidden></div>
+  <div class="chat-tool-buttons">
+    <button type="button" class="chat-tool" id="emoji-button" aria-label="Choose emoji" aria-expanded="false" aria-controls="emoji-picker">
+      <span class="material-symbols-outlined" aria-hidden="true">mood</span>
+    </button>
+  </div>
+  <p id="send-error" class="chat-send-error" role="alert" hidden></p>`;
 messageForm.before(toolbar);
 
+const emojiButton = document.getElementById('emoji-button');
+const emojiPicker = document.getElementById('emoji-picker');
+const sendError = document.getElementById('send-error');
 
-const emojiButton = document.getElementById("emoji-button");
-const photoButton = document.getElementById("photo-button");
-const gifButton = document.getElementById("gif-button");
-
-const emojiPicker = document.getElementById("emoji-picker");
-
-const photoUpload = document.getElementById("photo-upload");
-const gifUpload = document.getElementById("gif-upload");
-
-const attachmentPreview =
-    document.getElementById("attachment-preview");
-
-const attachmentName =
-    document.getElementById("attachment-name");
-
-const attachmentError =
-    document.getElementById("attachment-error");
-
-
-// Emoji picker
-
-const emojis = [
-    "😀", "😁", "😂", "🤣", "😊", "😍",
-    "😎", "😭", "😡", "😅", "🤔", "😴",
-    "❤️", "💙", "🔥", "💀", "👀", "👍",
-    "👎", "🙌", "👋", "🙏", "🎉", "💯",
-    "✨", "🤝", "🤍", "💪", "🫡", "🥹"
-];
-
-emojis.forEach(emoji => {
-
-    const button = document.createElement("button");
-
-    button.type = "button";
-    button.className = "emoji-option";
-    button.textContent = emoji;
-
-    button.addEventListener("click", () => {
-
-        const start = input.selectionStart ?? input.value.length;
-        const end = input.selectionEnd ?? start;
-
-        if (input.value.length - (end - start) + emoji.length > input.maxLength) {
-            return;
-        }
-
-        input.setRangeText(emoji, start, end, "end");
-
-        emojiPicker.hidden = true;
-
-        emojiButton.setAttribute("aria-expanded", "false");
-
-        input.focus();
-
-    });
-
-    emojiPicker.append(button);
-
+['😀', '😁', '😂', '🤣', '😊', '😍', '😎', '😭', '😅', '🤔', '😴', '❤️', '🔥', '👀',
+  '👍', '🙌', '👋', '🙏', '🎉', '💯', '✨', '🤝', '💪', '🥹'].forEach((emoji) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'emoji-option';
+  b.textContent = emoji;
+  b.setAttribute('aria-label', `Insert ${emoji}`);
+  b.addEventListener('click', () => {
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+    if (input.value.length - (end - start) + emoji.length > MAX_LENGTH) return;
+    input.setRangeText(emoji, start, end, 'end');
+    toggleEmoji(false);
+    input.focus();
+  });
+  emojiPicker.append(b);
 });
 
+function toggleEmoji(open = emojiPicker.hidden) {
+  emojiPicker.hidden = !open;
+  emojiButton.setAttribute('aria-expanded', String(open));
+}
+emojiButton.addEventListener('click', () => toggleEmoji());
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !emojiPicker.hidden) toggleEmoji(false); });
 
-emojiButton.addEventListener("click", () => {
-
-    emojiPicker.hidden = !emojiPicker.hidden;
-
-    emojiButton.setAttribute(
-        "aria-expanded",
-        String(!emojiPicker.hidden)
-    );
-
-});
-
-
-// Photo and GIF selection
-
-photoButton.addEventListener("click", () => {
-    photoUpload.click();
-});
-
-gifButton.addEventListener("click", () => {
-    gifUpload.click();
-});
-
-
-function showAttachmentError(message = "") {
-
-    attachmentError.textContent = message;
-    attachmentError.hidden = !message;
-
+// ---------- helpers ----------
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
 }
 
-
-function selectAttachment(file) {
-
-    if (!file || !selected) return;
-
-    const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/gif"
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-        showAttachmentError("Please select a supported image.");
-        return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-        showAttachmentError("Image must be smaller than 10 MB.");
-        return;
-    }
-
-    clearAttachment();
-
-    attachment = {
-        url: URL.createObjectURL(file),
-        name: file.name,
-        type: file.type
-    };
-
-    attachmentName.textContent = file.name;
-
-    attachmentPreview.hidden = false;
-
-    input.required = false;
-
-    showAttachmentError();
-
+function displayName(p) {
+  return p?.full_name || p?.username || 'Linkup user';
 }
 
-
-photoUpload.addEventListener("change", () => {
-    selectAttachment(photoUpload.files[0]);
-    photoUpload.value = "";
-});
-
-gifUpload.addEventListener("change", () => {
-    selectAttachment(gifUpload.files[0]);
-    gifUpload.value = "";
-});
-
-
-function clearAttachment() {
-
-    if (attachment) {
-        URL.revokeObjectURL(attachment.url);
-    }
-
-    attachment = null;
-
-    attachmentPreview.hidden = true;
-
-    input.required = true;
-
-    showAttachmentError();
-
+function safeImageUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
 }
 
-
-document.getElementById("remove-attachment")
-    .addEventListener("click", clearAttachment);
-
-
-// Empty state
-
-function emptyState(text) {
-
-    const element = document.createElement("p");
-
-    element.className = "chat-empty";
-    element.textContent = text;
-
-    return element;
-
+function fillAvatar(node, person) {
+  node.replaceChildren();
+  const photo = safeImageUrl(person?.avatar_url);
+  if (photo) {
+    const img = el('img');
+    img.src = photo;
+    img.alt = '';
+    img.addEventListener('error', () => { img.remove(); node.textContent = displayName(person).charAt(0).toUpperCase(); });
+    node.append(img);
+  } else {
+    node.textContent = person ? displayName(person).charAt(0).toUpperCase() : '?';
+  }
 }
 
+function formatTime(iso) {
+  const d = new Date(iso);
+  const now = new Date();
+  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return time;
+  return `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${time}`;
+}
 
-// Display friends
+function otherId(msg) {
+  return msg.sender_id === me.id ? msg.receiver_id : msg.sender_id;
+}
+
+function setStatus(text, live = false) {
+  statusChip.textContent = text;
+  statusChip.classList.toggle('chat-status-live', live);
+}
+
+function emptyState(text, linkText, href) {
+  const p = el('p', 'chat-empty', text);
+  if (linkText) {
+    p.append(' ');
+    const a = el('a', null, linkText);
+    a.href = href;
+    p.append(a);
+  }
+  return p;
+}
+
+// ---------- friends list ----------
+function renderFriendsLoading() {
+  friendList.replaceChildren(...[1, 2, 3].map(() => el('div', 'chat-friend chat-skeleton')));
+  friendList.setAttribute('aria-busy', 'true');
+}
 
 function renderFriends() {
+  friendList.removeAttribute('aria-busy');
+  const query = search.value.trim().toLowerCase();
 
-    const query = search.value.trim().toLowerCase();
+  if (!friends.length) {
+    friendList.replaceChildren(emptyState('No friends yet.', 'Find people on Discover', 'discover.html'));
+    return;
+  }
 
-    friendList.replaceChildren();
+  const sorted = [...friends].sort((a, b) => {
+    const ta = lastMessage.get(a.id)?.created_at || '';
+    const tb = lastMessage.get(b.id)?.created_at || '';
+    return tb.localeCompare(ta) || displayName(a).localeCompare(displayName(b));
+  });
+  const filtered = sorted.filter((f) => `${displayName(f)} ${f.username || ''}`.toLowerCase().includes(query));
 
-    const filtered = friends.filter(friend =>
-        (friend.name + " " + friend.username)
-            .toLowerCase()
-            .includes(query)
-    );
+  if (!filtered.length) {
+    friendList.replaceChildren(emptyState('No matching friends.'));
+    return;
+  }
 
-    if (!filtered.length) {
+  friendList.replaceChildren(...filtered.map((friend) => {
+    const button = el('button', 'chat-friend');
+    button.type = 'button';
+    button.dataset.id = friend.id;
+    button.setAttribute('aria-pressed', String(selected?.id === friend.id));
 
-        friendList.append(
-            emptyState("No matching friends.")
-        );
+    const avatar = el('span', 'chat-avatar');
+    avatar.setAttribute('aria-hidden', 'true');
+    fillAvatar(avatar, friend);
 
-        return;
+    const info = el('span', 'chat-person');
+    const name = el('strong', null, displayName(friend));
+    const last = lastMessage.get(friend.id);
+    const preview = el('p', null, last ? `${last.sender_id === me.id ? 'You: ' : ''}${last.content}` : 'Start a conversation');
+    info.append(name, preview);
+    button.append(avatar, info);
 
+    if (unread.has(friend.id)) {
+      const dot = el('span', 'chat-unread');
+      dot.setAttribute('aria-label', 'New messages');
+      button.append(dot);
+      button.classList.add('has-unread');
     }
 
-    filtered.forEach(friend => {
-
-        const button = document.createElement("button");
-
-        button.type = "button";
-        button.className = "chat-friend";
-
-        button.setAttribute(
-            "aria-pressed",
-            String(selected?.id === friend.id)
-        );
-
-        const avatar = document.createElement("span");
-
-        avatar.className = "chat-avatar";
-        avatar.textContent = friend.name.charAt(0);
-
-        const info = document.createElement("span");
-
-        info.className = "chat-person";
-
-        const name = document.createElement("strong");
-
-        name.textContent = friend.name;
-
-        const preview = document.createElement("p");
-
-        const last = conversations[friend.id].at(-1);
-
-        if (last) {
-
-            let previewText = last.text;
-
-            if (last.attachment) {
-                previewText =
-                    last.attachment.type === "image/gif"
-                        ? "GIF"
-                        : "📷 Photo";
-            }
-
-            preview.textContent =
-                (last.own ? "You: " : "") + previewText;
-
-        } else {
-
-            preview.textContent = "Start a conversation";
-
-        }
-
-        info.append(name, preview);
-
-        button.append(avatar, info);
-
-        button.addEventListener("click", () => {
-            openChat(friend);
-        });
-
-        friendList.append(button);
-
-    });
-
+    button.addEventListener('click', () => openChat(friend));
+    return button;
+  }));
 }
 
-
-// Display message bubbles
+// ---------- messages ----------
+function bubbleFor(msg) {
+  const own = msg.sender_id === me.id;
+  const bubble = el('div', `chat-bubble${own ? ' sent' : ''}${msg.pending ? ' is-pending' : ''}`);
+  bubble.dataset.id = msg.id;
+  bubble.append(el('p', null, msg.content));
+  const time = el('time', null, msg.pending ? 'Sending…' : formatTime(msg.created_at));
+  if (!msg.pending) time.dateTime = msg.created_at;
+  bubble.append(time);
+  return bubble;
+}
 
 function renderMessages() {
-
-    messages.replaceChildren();
-
-    if (!selected) {
-
-        messages.append(
-            emptyState("Choose a friend to start chatting.")
-        );
-
-        return;
-
-    }
-
-    const chat = conversations[selected.id];
-
-    if (!chat.length) {
-
-        messages.append(
-            emptyState("No messages yet. Say hello!")
-        );
-
-        return;
-
-    }
-
-    chat.forEach(message => {
-
-        const bubble = document.createElement("div");
-
-        bubble.className =
-            "chat-bubble" + (message.own ? " sent" : "");
-
-        // Display photo or GIF
-
-        if (message.attachment) {
-
-            const image = document.createElement("img");
-
-            image.src = message.attachment.url;
-            image.alt = message.attachment.name;
-            image.className = "chat-media";
-
-            image.addEventListener("load", () => {
-                messages.scrollTop = messages.scrollHeight;
-            });
-
-            bubble.append(image);
-
-        }
-
-        // Display message text
-
-        if (message.text) {
-
-            const text = document.createElement("p");
-
-            text.textContent = message.text;
-
-            bubble.append(text);
-
-        }
-
-        const time = document.createElement("time");
-
-        time.textContent = message.time;
-
-        bubble.append(time);
-
-        messages.append(bubble);
-
-    });
-
-    messages.scrollTop = messages.scrollHeight;
-
+  if (!selected) {
+    messagesEl.replaceChildren(emptyState(friends.length ? 'Choose a friend to start chatting.' : 'Add friends on Discover to start chatting.'));
+    return;
+  }
+  const chat = conversations.get(selected.id);
+  if (!chat) {
+    messagesEl.replaceChildren(emptyState('Loading messages…'));
+    return;
+  }
+  if (!chat.length) {
+    messagesEl.replaceChildren(emptyState(`No messages yet. Say hello to ${displayName(selected)}!`));
+    return;
+  }
+  messagesEl.replaceChildren(...chat.map(bubbleFor));
+  messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
+function appendMessage(msg) {
+  const friendId = otherId(msg);
+  const chat = conversations.get(friendId);
+  if (chat) chat.push(msg);
+  const prev = lastMessage.get(friendId);
+  if (!prev || prev.created_at <= msg.created_at) lastMessage.set(friendId, msg);
 
-// Enable or disable chat controls
+  if (selected?.id === friendId && chat) {
+    const nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 120;
+    if (chat.length === 1) messagesEl.replaceChildren();
+    messagesEl.append(bubbleFor(msg));
+    if (nearBottom || msg.sender_id === me.id) messagesEl.scrollTop = messagesEl.scrollHeight;
+  } else if (msg.sender_id !== me.id) {
+    unread.add(friendId);
+  }
+  renderFriends();
+}
+
+async function loadConversation(friendId) {
+  const { data, error } = await supabase
+    .from('messages')
+    .select('id, sender_id, receiver_id, content, created_at')
+    .or(`and(sender_id.eq.${me.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${me.id})`)
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  const chat = (data || []).reverse();
+  chat.forEach((m) => seenIds.add(m.id));
+  // Keep anything that arrived live while we were loading.
+  const live = (conversations.get(friendId) || []).filter((m) => !chat.some((c) => c.id === m.id));
+  conversations.set(friendId, [...chat, ...live]);
+}
 
 function updateControls() {
-
-    const disabled = !selected;
-
-    input.disabled = disabled;
-    send.disabled = disabled;
-    emojiButton.disabled = disabled;
-    photoButton.disabled = disabled;
-    gifButton.disabled = disabled;
-
+  const disabled = !selected;
+  input.disabled = disabled;
+  send.disabled = disabled;
+  emojiButton.disabled = disabled;
 }
 
+async function openChat(friend, { focus = true } = {}) {
+  selected = friend;
+  unread.delete(friend.id);
+  sendError.hidden = true;
+  toggleEmoji(false);
 
-// Open a conversation
+  nameEl.textContent = displayName(friend);
+  usernameEl.textContent = friend.username ? `@${friend.username}` : '';
+  fillAvatar(headerAvatar, friend);
+  layout.classList.add('conversation-open');
+  history.replaceState(null, '', `?id=${encodeURIComponent(friend.id)}`);
 
-function openChat(friend) {
+  updateControls();
+  renderFriends();
+  renderMessages();
 
-    clearAttachment();
-
-    selected = friend;
-
-    document.getElementById("friend-name").textContent =
-        friend.name;
-
-    document.getElementById("friend-username").textContent =
-        "@" + friend.username;
-
-    document.getElementById("header-avatar").textContent =
-        friend.name.charAt(0);
-
-    layout.classList.add("conversation-open");
-
-    input.value = "";
-
-    emojiPicker.hidden = true;
-
-    emojiButton.setAttribute("aria-expanded", "false");
-
-    updateControls();
-    renderFriends();
-    renderMessages();
-
+  if (!conversations.has(friend.id) || loadingConversation === friend.id) {
+    loadingConversation = friend.id;
+    try {
+      await loadConversation(friend.id);
+    } catch (err) {
+      console.error('[chat] load messages failed:', err.message || err);
+      if (selected?.id === friend.id) {
+        const p = emptyState("Couldn't load messages. ");
+        const retry = el('button', 'btn btn-outline chat-small-button', 'Try again');
+        retry.type = 'button';
+        retry.addEventListener('click', () => { conversations.delete(friend.id); openChat(friend); });
+        p.append(retry);
+        messagesEl.replaceChildren(p);
+      }
+      return;
+    } finally {
+      if (loadingConversation === friend.id) loadingConversation = null;
+    }
+    if (selected?.id === friend.id) renderMessages();
+  }
+  if (focus && window.matchMedia('(min-width: 601px)').matches) input.focus();
+  else if (focus) input.focus({ preventScroll: true });
 }
-
-
-// Return to friends list
 
 function closeChat() {
-
-    clearAttachment();
-
-    selected = null;
-
-    layout.classList.remove("conversation-open");
-
-    document.getElementById("friend-name").textContent =
-        "Select a friend";
-
-    document.getElementById("friend-username").textContent =
-        "Start a conversation";
-
-    document.getElementById("header-avatar").textContent =
-        "?";
-
-    input.value = "";
-
-    emojiPicker.hidden = true;
-
-    emojiButton.setAttribute("aria-expanded", "false");
-
-    updateControls();
-    renderFriends();
-    renderMessages();
-
-    search.focus();
-
+  selected = null;
+  layout.classList.remove('conversation-open');
+  nameEl.textContent = 'Select a friend';
+  usernameEl.textContent = 'Start a conversation';
+  fillAvatar(headerAvatar, null);
+  history.replaceState(null, '', location.pathname);
+  input.value = '';
+  toggleEmoji(false);
+  updateControls();
+  renderFriends();
+  renderMessages();
+  search.focus();
 }
 
+// ---------- sending ----------
+messageForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const content = input.value.trim();
+  if (!selected || !content) return;
 
-// Send message
+  const friend = selected;
+  const temp = { id: `temp-${Date.now()}`, sender_id: me.id, receiver_id: friend.id, content, created_at: new Date().toISOString(), pending: true };
+  input.value = '';
+  sendError.hidden = true;
+  toggleEmoji(false);
+  appendMessage(temp);
 
-messageForm.addEventListener("submit", event => {
+  const { data, error } = await supabase
+    .from('messages')
+    .insert({ sender_id: me.id, receiver_id: friend.id, content })
+    .select('id, sender_id, receiver_id, content, created_at')
+    .single();
 
-    event.preventDefault();
+  const chat = conversations.get(friend.id) || [];
+  const index = chat.findIndex((m) => m.id === temp.id);
+  const bubble = messagesEl.querySelector(`[data-id="${temp.id}"]`);
 
-    const text = input.value.trim();
-
-    if (!selected || (!text && !attachment)) {
-        return;
-    }
-
-    const time = new Date().toLocaleTimeString("en-IN", {
-        hour: "numeric",
-        minute: "2-digit"
-    });
-
-    conversations[selected.id].push({
-
-        text: text,
-        own: true,
-        time: time,
-        attachment: attachment
-
-    });
-
-    // Keep the attachment URL for the sent message.
-
-    attachment = null;
-
-    attachmentPreview.hidden = true;
-
-    input.required = true;
-
-    input.value = "";
-
-    emojiPicker.hidden = true;
-
-    emojiButton.setAttribute("aria-expanded", "false");
-
-    showAttachmentError();
-
-    renderMessages();
-
+  if (error) {
+    console.error('[chat] send failed:', error.message);
+    if (index >= 0) chat.splice(index, 1);
+    bubble?.remove();
+    if (!chat.length && selected?.id === friend.id) renderMessages();
+    lastMessage.set(friend.id, chat.at(-1));
+    if (!chat.length) lastMessage.delete(friend.id);
     renderFriends();
+    if (selected?.id === friend.id && !input.value) input.value = content;
+    sendError.textContent = error.code === '42501'
+      ? "Message not sent: you can only message accepted friends."
+      : 'Message not sent. Check your connection and try again.';
+    sendError.hidden = false;
+    return;
+  }
 
-    input.focus();
-
+  // Realtime may already have delivered this message; keep one copy.
+  if (seenIds.has(data.id)) {
+    if (index >= 0) chat.splice(index, 1);
+    bubble?.remove();
+  } else {
+    seenIds.add(data.id);
+    if (index >= 0) chat[index] = data;
+    bubble?.replaceWith(bubbleFor(data));
+  }
+  if (!lastMessage.get(friend.id) || lastMessage.get(friend.id).id === temp.id) lastMessage.set(friend.id, data);
+  renderFriends();
 });
 
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    messageForm.requestSubmit();
+  }
+});
 
-// Other event listeners
+// ---------- loading friends ----------
+async function loadFriends() {
+  const { data: rows, error } = await supabase
+    .from('friend_requests')
+    .select('sender_id, receiver_id')
+    .eq('status', 'accepted')
+    .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`);
+  if (error) throw error;
 
-search.addEventListener("input", renderFriends);
+  const ids = [...new Set(rows.map((r) => (r.sender_id === me.id ? r.receiver_id : r.sender_id)))];
+  if (!ids.length) {
+    friends = [];
+    return;
+  }
 
-document.getElementById("chat-back")
-    .addEventListener("click", closeChat);
+  const [profiles, recent] = await Promise.all([
+    supabase.from('profiles').select('id, username, full_name, avatar_url').in('id', ids),
+    supabase
+      .from('messages')
+      .select('id, sender_id, receiver_id, content, created_at')
+      .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`)
+      .order('created_at', { ascending: false })
+      .limit(500),
+  ]);
+  if (profiles.error) throw profiles.error;
+  if (recent.error) throw recent.error;
 
-
-// Initialize chat
-
-if (window.matchMedia("(max-width: 600px)").matches) {
-
-    renderFriends();
-
-    updateControls();
-
-} else {
-
-    openChat(friends[0]);
-
+  friends = profiles.data || [];
+  (recent.data || []).forEach((m) => {
+    const id = otherId(m);
+    if (!lastMessage.has(id)) lastMessage.set(id, m);
+  });
 }
+
+async function refreshFriends() {
+  try {
+    await loadFriends();
+    if (selected && !friends.some((f) => f.id === selected.id)) closeChat();
+    renderFriends();
+    if (!selected) renderMessages();
+  } catch (err) {
+    console.error('[chat] refresh friends failed:', err.message || err);
+  }
+}
+
+async function start() {
+  renderFriendsLoading();
+  try {
+    await loadFriends();
+  } catch (err) {
+    console.error('[chat] load friends failed:', err.message || err);
+    const p = emptyState("Couldn't load your friends. ");
+    const retry = el('button', 'btn btn-outline chat-small-button', 'Try again');
+    retry.type = 'button';
+    retry.addEventListener('click', start);
+    p.append(retry);
+    friendList.removeAttribute('aria-busy');
+    friendList.replaceChildren(p);
+    return false;
+  }
+
+  renderFriends();
+  const wanted = new URLSearchParams(location.search).get('id');
+  const friend = friends.find((f) => f.id === wanted);
+  if (friend) {
+    openChat(friend, { focus: false });
+  } else if (!window.matchMedia('(max-width: 600px)').matches && friends.length) {
+    const first = [...friendList.querySelectorAll('.chat-friend')][0];
+    openChat(friends.find((f) => f.id === first?.dataset.id) || friends[0], { focus: false });
+  } else {
+    renderMessages();
+  }
+  return true;
+}
+
+// ---------- realtime ----------
+function onNewMessage(payload) {
+  const msg = payload.new;
+  if (!msg || seenIds.has(msg.id)) return;
+  const friendId = otherId(msg);
+  // Our own message from this tab is shown already (pending bubble); the insert reply swaps it.
+  if (msg.sender_id === me.id) {
+    const chat = conversations.get(friendId) || [];
+    if (chat.some((m) => m.pending && m.content === msg.content)) return;
+  }
+  seenIds.add(msg.id);
+  if (!friends.some((f) => f.id === friendId)) {
+    refreshFriends();
+    return;
+  }
+  appendMessage(msg);
+}
+
+function listen() {
+  const messages = { event: 'INSERT', schema: 'public', table: 'messages' };
+  const requests = { event: '*', schema: 'public', table: 'friend_requests' };
+  supabase
+    .channel(`chat-${me.id}`)
+    .on('postgres_changes', { ...messages, filter: `receiver_id=eq.${me.id}` }, onNewMessage)
+    .on('postgres_changes', { ...messages, filter: `sender_id=eq.${me.id}` }, onNewMessage)
+    .on('postgres_changes', { ...requests, filter: `receiver_id=eq.${me.id}` }, refreshFriends)
+    .on('postgres_changes', { ...requests, filter: `sender_id=eq.${me.id}` }, refreshFriends)
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') setStatus('Live', true);
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setStatus('Reconnecting…');
+      else if (status === 'CLOSED') setStatus('Offline');
+    });
+}
+
+// ---------- events ----------
+search.addEventListener('input', renderFriends);
+document.getElementById('chat-back').addEventListener('click', closeChat);
+
+// ---------- init ----------
+(async function init() {
+  updateControls();
+  renderFriendsLoading();
+  const auth = await mountAppShell('chat');
+  if (!auth) return; // guard.js is redirecting
+  me = auth.user;
+  listen();
+  await start();
+})();

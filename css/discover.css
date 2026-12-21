@@ -475,3 +475,115 @@
     padding-bottom: 96px;
   }
 }
+
+/* ---------- Live data (T12) ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.avatar--lg {
+  overflow: hidden;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar--on-blue {
+  color: var(--linkup-surface);
+}
+.user-card__name-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--linkup-radius-sm);
+}
+.user-card__name-link:hover .user-card__name {
+  text-decoration: underline;
+}
+.user-card__name-link:focus-visible,
+.friend-btn:focus-visible,
+.filter:focus-visible {
+  outline: 3px solid var(--linkup-blue);
+  outline-offset: 2px;
+}
+.user-card__name {
+  overflow-wrap: anywhere;
+}
+.user-card__favs {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--linkup-muted);
+  overflow-wrap: anywhere;
+}
+.tag {
+  background: var(--linkup-surface);
+}
+.tag--shared {
+  background: var(--linkup-yellow);
+}
+.friend-btn {
+  min-height: 44px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.friend-btn--add:disabled {
+  cursor: progress;
+  opacity: 0.75;
+  transform: none;
+  box-shadow: var(--linkup-shadow-md);
+}
+.friend-btn--add:disabled:hover {
+  background: var(--linkup-coral);
+}
+a.friend-btn--friends {
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+a.friend-btn--friends:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--linkup-shadow-md);
+}
+a.friend-btn--friends:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.friend-btn--respond {
+  background: var(--linkup-yellow);
+  box-shadow: var(--linkup-shadow-sm);
+}
+.friend-btn--respond:hover {
+  background: var(--linkup-lavender);
+}
+.filter {
+  min-height: 44px;
+}
+.empty p {
+  margin: 0 0 12px;
+}
+.empty p:last-child {
+  margin-bottom: 0;
+}
+.skeleton-card {
+  height: 320px;
+  background: var(--linkup-surface-container, var(--linkup-surface));
+  animation: discover-pulse 1.2s ease-in-out infinite;
+}
+.skeleton-card:hover {
+  transform: none;
+  box-shadow: var(--linkup-shadow-md);
+}
+@keyframes discover-pulse {
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-card { animation: none; }
+  .user-card, .friend-btn { transition: none; }
+}

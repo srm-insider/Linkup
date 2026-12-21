@@ -27,24 +27,27 @@
       <input id="search" type="search" placeholder="Search by name or interest" aria-label="Search by name or interest">
     </div>
 
-    <div id="filters" class="filters" role="group" aria-label="Filter by interest">
-      <button class="filter is-active" data-filter="all" aria-pressed="true">All</button>
-      <button class="filter" data-filter="music" data-color="yellow" aria-pressed="false">Music</button>
-      <button class="filter" data-filter="gaming" data-color="blue" aria-pressed="false">Gaming</button>
-      <button class="filter" data-filter="coding" data-color="mint" aria-pressed="false">Coding</button>
-      <button class="filter" data-filter="movies" data-color="coral" aria-pressed="false">Movies</button>
-      <button class="filter" data-filter="sports" data-color="lavender" aria-pressed="false">Sports</button>
-    </div>
+    <div id="filters" class="filters" role="group" aria-label="Filter by interest"></div>
 
-    <div id="grid" class="grid"></div>
+    <p id="discover-status" class="sr-only" role="status" aria-live="polite"></p>
+
+    <div id="loading" class="grid" aria-hidden="true">
+      <div class="user-card skeleton-card"></div>
+      <div class="user-card skeleton-card"></div>
+      <div class="user-card skeleton-card"></div>
+    </div>
+    <div id="grid" class="grid" aria-busy="true"></div>
     <p id="empty" class="empty" hidden>No one matches that search yet. Try a different interest.</p>
+    <div id="no-people" class="empty" hidden>
+      <p>No one else has finished signing up yet. Invite a friend to join Linkup!</p>
+    </div>
+    <div id="error" class="empty" role="alert" hidden>
+      <p>We couldn't load people right now.</p>
+      <button id="retry" type="button" class="btn btn-outline">Try again</button>
+    </div>
   </main>
 
 
-  <script src="../js/discover.js"></script>
-  <script type="module">
-    import { mountAppShell } from '../js/app-shell.js';
-    mountAppShell('discover');
-  </script>
+  <script type="module" src="../js/discover.js"></script>
 </body>
 </html>
