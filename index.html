@@ -5,298 +5,155 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Find your people. Start chatting. Linkup helps campus students connect through shared interests.">
   <title>Linkup — Find your people. Start chatting.</title>
-
-  <!-- Stitch design tokens must load before the Tailwind CDN. -->
-  
-  
-
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">
-/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      colors: {
-        'brand-coral': '#FF5C5C',
-        'brand-blue': '#3D5AFE',
-        'highlight-yellow': '#FFD23F',
-        'success-mint': '#2EC4B6',
-        'lavender': '#B8A1FF',
-        'ink': '#111111',
-        'light-primary': '#FF5C5C',
-        'light-on-primary': '#111111',
-        'light-primary-container': '#FFE3E3',
-        'light-on-primary-container': '#111111',
-        'light-secondary': '#3D5AFE',
-        'light-on-secondary': '#FFFFFF',
-        'light-secondary-container': '#E0E7FF',
-        'light-on-secondary-container': '#111111',
-        'light-tertiary': '#FFD23F',
-        'light-on-tertiary': '#111111',
-        'light-tertiary-container': '#FFF3C4',
-        'light-on-tertiary-container': '#111111',
-        'light-error': '#DC2626',
-        'light-on-error': '#FFFFFF',
-        'light-error-container': '#FEE2E2',
-        'light-on-error-container': '#111111',
-        'light-background': '#FFF6E9',
-        'light-on-background': '#111111',
-        'light-surface': '#FFFFFF',
-        'light-surface-dim': '#F5E6CC',
-        'light-surface-bright': '#FFFFFF',
-        'light-surface-container-lowest': '#FFFFFF',
-        'light-surface-container-low': '#FFFDF8',
-        'light-surface-container': '#FFF0D6',
-        'light-surface-container-high': '#F5E6CC',
-        'light-surface-container-highest': '#EAD9BC',
-        'light-on-surface': '#111111',
-        'light-surface-variant': '#FFF0D6',
-        'light-on-surface-variant': '#333333',
-        'light-outline': '#111111',
-        'light-outline-variant': '#111111',
-        'dark-primary': '#FF8A8A',
-        'dark-on-primary': '#111111',
-        'dark-primary-container': '#FF5C5C',
-        'dark-on-primary-container': '#111111',
-        'dark-secondary': '#8C9EFF',
-        'dark-on-secondary': '#111111',
-        'dark-secondary-container': '#3D5AFE',
-        'dark-on-secondary-container': '#FFFFFF',
-        'dark-tertiary': '#FFD23F',
-        'dark-on-tertiary': '#111111',
-        'dark-tertiary-container': '#FFD23F',
-        'dark-on-tertiary-container': '#111111',
-        'dark-error': '#FCA5A5',
-        'dark-on-error': '#111111',
-        'dark-error-container': '#991B1B',
-        'dark-on-error-container': '#FFFFFF',
-        'dark-background': '#16161A',
-        'dark-on-background': '#FFF6E9',
-        'dark-surface': '#1F1F26',
-        'dark-surface-dim': '#16161A',
-        'dark-surface-bright': '#2A2A33',
-        'dark-surface-container-lowest': '#121216',
-        'dark-surface-container-low': '#1F1F26',
-        'dark-surface-container': '#26262F',
-        'dark-surface-container-high': '#30303B',
-        'dark-surface-container-highest': '#3A3A47',
-        'dark-on-surface': '#FFF6E9',
-        'dark-surface-variant': '#30303B',
-        'dark-on-surface-variant': '#E2DCD0',
-        'dark-outline': '#FFF6E9',
-        'dark-outline-variant': '#4B4B57',
-      },
-      borderRadius: {
-        'sm': '6px',
-        'DEFAULT': '8px',
-        'md': '12px',
-        'lg': '16px',
-        'xl': '24px',
-        'full': '9999px',
-      },
-      spacing: {
-        'gutter-xs': '4px',
-        'gutter-sm': '8px',
-        'gutter-md': '16px',
-        'gutter-lg': '24px',
-        'gutter-xl': '32px',
-        'section': '64px',
-        'page-margin': '24px',
-      },
-      fontFamily: {
-        'display': ['"Space Grotesk"', 'sans-serif'],
-        'headline': ['"Space Grotesk"', 'sans-serif'],
-        'title': ['"Space Grotesk"', 'sans-serif'],
-        'body': ['"Inter"', 'sans-serif'],
-        'label': ['"Inter"', 'sans-serif'],
-        'mono': ['"Spline Sans Mono"', 'monospace'],
-      },
-      fontSize: {
-        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
-        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
-        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
-        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
-        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
-        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
-        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
-        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
-        'label-sm': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
-        'mono-sm': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
-      },
-      transitionDuration: {
-        'state-change': '100ms',
-        'surface-enter': '200ms',
-        'surface-exit': '140ms',
-      },
-      transitionDelay: {
-        'state-change': '0ms',
-        'surface-enter': '0ms',
-        'surface-exit': '0ms',
-      },
-      transitionTimingFunction: {
-        'state-change': 'ease-out',
-        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
-        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
-      },
-    },
-  },
-};
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-  </script>
-
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="css/global.css">
   <link rel="stylesheet" href="css/landing.css">
-  <script src="js/landing.js" defer></script>
   <script src="components/footer.js" defer></script>
+  <script src="js/landing.js" defer></script>
+  <script type="module" src="js/guard.js"></script>
 </head>
-<body class="bg-light-background text-light-on-background font-body antialiased">
+<body class="page page-landing">
 
-  <div class="min-h-[1024px] flex flex-col bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="page-shell">
 
     <!-- Top Navbar -->
-    <header class="sticky top-0 z-30 bg-light-surface border-b-2 border-light-outline">
-      <div class="max-w-6xl mx-auto px-page-margin h-18 py-gutter-md flex items-center justify-between gap-gutter-md">
-        <a href="#top" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary rounded-md">
-          <span class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary border-2 border-light-outline shadow-[2px_2px_0_#111111] flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">forum</span>
+    <header class="lp-style-003">
+      <div class="lp-style-004">
+        <a href="#top" class="lp-style-005">
+          <span class="lp-style-006">
+            <span class="lp-style-007" aria-hidden="true">forum</span>
           </span>
-          <span class="font-headline text-title-lg text-light-on-surface tracking-tight" data-design-text-token="title-lg">Linkup</span>
+          <span class="lp-style-008" data-design-text-token="title-lg">Linkup</span>
         </a>
 
-        <nav aria-label="Primary navigation" class="hidden sm:flex items-center gap-gutter-md">
-          <a href="#how-it-works" class="font-label text-label-md text-light-on-surface hover:underline px-2 py-1" data-design-text-token="label-md">How it works</a>
+        <nav aria-label="Primary navigation" class="lp-style-009">
+          <a href="#how-it-works" class="lp-style-010" data-design-text-token="label-md">How it works</a>
           <!-- COMPONENT: button-secondary -->
-          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-md bg-light-surface text-light-on-surface border-2 border-light-outline shadow-[4px_4px_0_#111111] font-label text-label-lg hover:bg-highlight-yellow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2 transition-all duration-state-change ease-state-change">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="lp-style-011">
             <span data-design-text-token="label-lg">Log in</span>
           </button>
         </nav>
 
         <!-- Mobile Hamburger Button -->
-        <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Open menu" class="sm:hidden inline-flex items-center justify-center w-10 h-10 rounded-md bg-light-surface text-light-on-surface border-2 border-light-outline shadow-[3px_3px_0_#111111] active:shadow-none active:translate-x-[3px] active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary">
-          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+        <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Open menu" class="lp-style-012">
+          <span class="lp-style-013" aria-hidden="true">menu</span>
         </button>
       </div>
 
       <!-- Mobile Hamburger Drawer -->
-      <div id="mobile-nav-drawer" hidden class="sm:hidden border-t-2 border-light-outline bg-light-surface px-page-margin py-4 flex flex-col gap-3">
-        <a href="#how-it-works" class="font-label text-label-lg text-light-on-surface py-1.5" data-design-text-token="label-lg">How it works</a>
-        <a href="pages/auth.html" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-md bg-light-surface text-light-on-surface border-2 border-light-outline shadow-[4px_4px_0_#111111] font-label text-label-lg hover:bg-highlight-yellow active:shadow-none active:translate-x-[4px] active:translate-y-[4px]" data-design-text-token="label-lg">Log in</a>
-        <a href="pages/auth.html" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary border-2 border-light-outline shadow-[4px_4px_0_#111111] font-label text-label-lg active:shadow-none active:translate-x-[4px] active:translate-y-[4px]" data-design-text-token="label-lg">Get Started</a>
+      <div id="mobile-nav-drawer" hidden class="lp-style-014">
+        <a href="#how-it-works" class="lp-style-015" data-design-text-token="label-lg">How it works</a>
+        <a href="pages/auth.html" class="lp-style-016" data-design-text-token="label-lg">Log in</a>
+        <a href="pages/auth.html" class="lp-style-017" data-design-text-token="label-lg">Get Started</a>
       </div>
     </header>
 
     <!-- Main Content -->
-    <main id="top" class="flex-1 overflow-x-clip">
+    <main id="top" class="lp-style-018">
       <!-- Hero Section -->
-      <section class="relative max-w-6xl mx-auto px-page-margin pt-8 pb-10 md:pt-14 md:pb-12 overflow-x-clip">
+      <section class="lp-style-019">
         <!-- Fun Neo-Brutalist Stickers in Empty Corners -->
-        <svg aria-hidden="true" class="pointer-events-none hidden md:block absolute top-4 left-4 w-9 h-9 text-highlight-yellow -rotate-12" viewBox="0 0 40 40" fill="none">
+        <svg aria-hidden="true" class="lp-style-020" viewBox="0 0 40 40" fill="none">
           <path d="M20 2L24.5 14.5L38 16L27.5 24.5L30.5 38L20 30.5L9.5 38L12.5 24.5L2 16L15.5 14.5L20 2Z" fill="currentColor" stroke="#111111" stroke-width="2.5" stroke-linejoin="round"></path>
         </svg>
-        <svg aria-hidden="true" class="pointer-events-none hidden md:block absolute bottom-4 left-8 w-14 h-6 text-brand-coral" viewBox="0 0 64 24" fill="none">
+        <svg aria-hidden="true" class="lp-style-021" viewBox="0 0 64 24" fill="none">
           <path d="M3 16C10 5 18 5 25 16C32 27 40 5 47 16C52 24 57 14 61 8" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path>
           <path d="M3 16C10 5 18 5 25 16C32 27 40 5 47 16C52 24 57 14 61 8" stroke="#111111" stroke-width="1.5" stroke-linecap="round"></path>
         </svg>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-8">
+        <div class="lp-style-022">
 
           <!-- Hero Copy -->
-          <div class="lg:col-span-6 flex flex-col items-start gap-gutter-md relative z-10">
+          <div class="lp-style-023">
             <!-- COMPONENT: typography-display -->
-            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">Find your people. Start chatting.</h1>
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="lp-style-024">Find your people. Start chatting.</h1>
 
             <!-- COMPONENT: typography-body -->
-            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">Meet college students who share your hobbies, favourite movies, and go-to songs—send a friend request and chat in real time.</p>
+            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="lp-style-025">Meet college students who share your hobbies, favourite movies, and go-to songs—send a friend request and chat in real time.</p>
 
-            <div class="pt-gutter-sm w-full flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-gutter-md">
+            <div class="lp-style-026">
               <!-- COMPONENT: button-primary -->
-              <a href="pages/auth.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-md bg-light-primary text-light-on-primary border-2 border-light-outline shadow-[4px_4px_0_#111111] font-label text-label-lg hover:bg-light-primary/95 active:shadow-none active:translate-x-[4px] active:translate-y-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2 transition-all duration-state-change ease-state-change"><span data-design-text-token="label-lg">Get Started</span></a>
+              <a href="pages/auth.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="lp-style-027"><span data-design-text-token="label-lg">Get Started</span></a>
 
               <!-- COMPONENT: button-secondary -->
-              <a href="#how-it-works" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-md bg-light-surface text-light-on-surface border-2 border-light-outline shadow-[4px_4px_0_#111111] font-label text-label-lg hover:bg-highlight-yellow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2 transition-all duration-state-change ease-state-change">
+              <a href="#how-it-works" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="lp-style-028">
                 <span data-design-text-token="label-lg">See how it works</span>
               </a>
             </div>
           </div>
 
           <!-- Hero Stacked Profile Cards & Floating Chat Bubble -->
-          <div class="lg:col-span-6 relative flex justify-center lg:justify-end py-gutter-lg">
+          <div class="lp-style-029">
             <!-- Crisp Neo-Brutalist Geometric Accent Block (no blur) -->
-            <div aria-hidden="true" class="absolute inset-0 m-auto w-64 h-64 sm:w-80 sm:h-80 rounded-md rotate-6 bg-highlight-yellow border-2 border-light-outline shadow-[6px_6px_0_#111111] pointer-events-none"></div>
+            <div aria-hidden="true" class="lp-style-030"></div>
 
             <!-- Corner Sparkle & Star Stickers -->
-            <svg aria-hidden="true" class="pointer-events-none absolute top-2 right-2 w-10 h-10 text-success-mint z-30" viewBox="0 0 40 40" fill="none">
+            <svg aria-hidden="true" class="lp-style-031" viewBox="0 0 40 40" fill="none">
               <path d="M20 2C20 12 28 20 38 20C28 20 20 28 20 38C20 28 12 20 2 20C12 20 20 12 20 2Z" fill="currentColor" stroke="#111111" stroke-width="2.5" stroke-linejoin="round"></path>
             </svg>
-            <svg aria-hidden="true" class="pointer-events-none absolute bottom-2 left-2 w-8 h-8 text-lavender z-30 rotate-12" viewBox="0 0 36 36" fill="none">
+            <svg aria-hidden="true" class="lp-style-032" viewBox="0 0 36 36" fill="none">
               <circle cx="18" cy="18" r="14" fill="currentColor" stroke="#111111" stroke-width="2.5"></circle>
               <path d="M12 18L16 22L24 14" stroke="#111111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
             </svg>
 
-            <div class="relative w-full max-w-md pt-6 pb-8 px-2 sm:px-4">
+            <div class="lp-style-033">
               <!-- Back Tilted Profile Card -->
-              <article class="relative z-10 w-[88%] ml-auto -rotate-3 bg-light-surface rounded-md border-2 border-light-outline p-gutter-md shadow-[4px_4px_0_#111111] flex flex-col gap-gutter-sm">
-                <header class="flex items-center justify-between gap-gutter-sm">
-                  <div class="flex items-center gap-gutter-sm">
-                    <div class="w-9 h-9 rounded-full bg-brand-blue text-light-on-secondary border-2 border-light-outline flex items-center justify-center font-headline text-label-md shrink-0">
+              <article class="lp-style-034">
+                <header class="lp-style-035">
+                  <div class="lp-style-036">
+                    <div class="lp-style-037">
                       <span data-design-text-token="label-md">LC</span>
                     </div>
                     <div>
-                      <h2 class="font-title text-label-lg text-light-on-surface" data-design-text-token="label-lg">Leo Chen</h2>
-                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Junior • Game Design</p>
+                      <h2 class="lp-style-038" data-design-text-token="label-lg">Leo Chen</h2>
+                      <p class="lp-style-039" data-design-text-token="body-sm">Junior • Game Design</p>
                     </div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-full bg-highlight-yellow text-ink border-2 border-light-outline font-label text-label-sm shrink-0" data-design-text-token="label-sm">4 shared</span>
+                  <span class="lp-style-040" data-design-text-token="label-sm">4 shared</span>
                 </header>
-                <div class="flex flex-wrap gap-1.5">
-                  <span class="px-2.5 py-0.5 rounded-full bg-brand-blue text-light-on-secondary border-2 border-light-outline font-label text-label-sm" data-design-text-token="label-sm">Gaming</span>
-                  <span class="px-2.5 py-0.5 rounded-full bg-lavender text-ink border-2 border-light-outline font-label text-label-sm" data-design-text-token="label-sm">Anime</span>
+                <div class="lp-style-041">
+                  <span class="lp-style-042" data-design-text-token="label-sm">Gaming</span>
+                  <span class="lp-style-043" data-design-text-token="label-sm">Anime</span>
                 </div>
               </article>
 
               <!-- Front Tilted Profile Card -->
-              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="relative z-20 mt-1 w-[92%] rotate-2 bg-light-surface rounded-md border-2 border-light-outline p-gutter-lg shadow-[4px_4px_0_#111111] flex flex-col gap-gutter-md">
-                <header class="flex items-center justify-between gap-gutter-sm">
-                  <div class="flex items-center gap-gutter-md">
-                    <div class="w-11 h-11 rounded-full bg-brand-coral text-ink border-2 border-light-outline flex items-center justify-center font-headline text-label-lg shrink-0">
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="lp-style-044">
+                <header class="lp-style-045">
+                  <div class="lp-style-046">
+                    <div class="lp-style-047">
                       <span data-design-text-token="label-lg">MP</span>
                     </div>
                     <div>
-                      <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Maya Patel</h2>
-                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sophomore • Computer Science</p>
+                      <h2 class="lp-style-048" data-design-text-token="title-lg">Maya Patel</h2>
+                      <p class="lp-style-049" data-design-text-token="body-sm">Sophomore • Computer Science</p>
                     </div>
                   </div>
-                  <span class="px-2.5 py-1 rounded-full bg-success-mint text-ink border-2 border-light-outline font-label text-label-sm shrink-0" data-design-text-token="label-sm">3 shared</span>
+                  <span class="lp-style-050" data-design-text-token="label-sm">3 shared</span>
                 </header>
 
-                <div class="flex flex-wrap gap-gutter-sm">
-                  <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-lavender text-ink border-2 border-light-outline font-label text-label-md">
+                <div class="lp-style-051">
+                  <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="lp-style-052">
                     <span data-design-text-token="label-md">Photography</span>
                   </span>
-                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-highlight-yellow text-ink border-2 border-light-outline font-label text-label-md">
-                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">music_note</span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="lp-style-053">
+                    <span class="lp-style-054" aria-hidden="true">music_note</span>
                     <span data-design-text-token="label-md">Frank Ocean — Ivy</span>
                   </span>
-                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-brand-coral text-ink border-2 border-light-outline font-label text-label-md">
-                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">movie</span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="lp-style-055">
+                    <span class="lp-style-056" aria-hidden="true">movie</span>
                     <span data-design-text-token="label-md">Past Lives</span>
                   </span>
                 </div>
               </article>
 
               <!-- Floating Chat Bubble -->
-              <div class="relative z-30 -mt-3 ml-auto w-fit max-w-[270px] -rotate-1 rounded-md bg-brand-coral text-ink border-2 border-light-outline px-gutter-md py-2.5 shadow-[4px_4px_0_#111111] flex items-center gap-gutter-sm">
-                <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">chat_bubble</span>
-                <p class="font-body text-body-sm font-medium" data-design-text-token="body-sm">
+              <div class="lp-style-057">
+                <span class="lp-style-058" aria-hidden="true">chat_bubble</span>
+                <p class="lp-style-059" data-design-text-token="body-sm">
                   Film night at 7—want to grab seats?
                 </p>
               </div>
@@ -307,39 +164,39 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- Scrolling Interest Chips Row -->
-      <section aria-label="Popular campus interests" class="border-y-2 border-light-outline bg-light-surface-container">
-        <div class="max-w-6xl mx-auto px-page-margin py-gutter-md overflow-x-auto">
-          <div class="flex items-center justify-start md:justify-center gap-gutter-sm min-w-max">
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-highlight-yellow text-ink border-2 border-light-outline font-label text-label-md shadow-[2px_2px_0_#111111]" data-design-text-token="label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">music_note</span>
+      <section aria-label="Popular campus interests" class="lp-style-060">
+        <div class="lp-style-061">
+          <div class="lp-style-062">
+            <span class="lp-style-063" data-design-text-token="label-md">
+              <span class="lp-style-064" aria-hidden="true">music_note</span>
               <span>Music</span>
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-blue text-light-on-secondary border-2 border-light-outline font-label text-label-md shadow-[2px_2px_0_#111111]" data-design-text-token="label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sports_esports</span>
+            <span class="lp-style-065" data-design-text-token="label-md">
+              <span class="lp-style-066" aria-hidden="true">sports_esports</span>
               <span>Gaming</span>
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-success-mint text-ink border-2 border-light-outline font-label text-label-md shadow-[2px_2px_0_#111111]" data-design-text-token="label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">code</span>
+            <span class="lp-style-067" data-design-text-token="label-md">
+              <span class="lp-style-068" aria-hidden="true">code</span>
               <span>Coding</span>
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface text-ink border-2 border-light-outline font-label text-label-md shadow-[2px_2px_0_#111111]" data-design-text-token="label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            <span class="lp-style-069" data-design-text-token="label-md">
+              <span class="lp-style-070" aria-hidden="true">auto_awesome</span>
               <span>Anime</span>
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-lavender text-ink border-2 border-light-outline font-label text-label-md shadow-[2px_2px_0_#111111]" data-design-text-token="label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sports_soccer</span>
+            <span class="lp-style-071" data-design-text-token="label-md">
+              <span class="lp-style-072" aria-hidden="true">sports_soccer</span>
               <span>Football</span>
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface text-ink border-2 border-light-outline font-label text-label-md shadow-[2px_2px_0_#111111]" data-design-text-token="label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+            <span class="lp-style-073" data-design-text-token="label-md">
+              <span class="lp-style-074" aria-hidden="true">photo_camera</span>
               <span>Photography</span>
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-highlight-yellow text-ink border-2 border-light-outline font-label text-label-md shadow-[2px_2px_0_#111111]" data-design-text-token="label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">flight_takeoff</span>
+            <span class="lp-style-075" data-design-text-token="label-md">
+              <span class="lp-style-076" aria-hidden="true">flight_takeoff</span>
               <span>Travel</span>
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-coral text-ink border-2 border-light-outline font-label text-label-md shadow-[2px_2px_0_#111111]" data-design-text-token="label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">movie</span>
+            <span class="lp-style-077" data-design-text-token="label-md">
+              <span class="lp-style-078" aria-hidden="true">movie</span>
               <span>Movies</span>
             </span>
           </div>
@@ -347,86 +204,86 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- How It Works Section -->
-      <section id="how-it-works" aria-labelledby="how-it-works-heading" class="max-w-6xl mx-auto px-page-margin py-10 md:py-12">
-        <div class="mb-gutter-lg">
-          <h2 id="how-it-works-heading" class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">How it works</h2>
+      <section id="how-it-works" aria-labelledby="how-it-works-heading" class="lp-style-079">
+        <div class="lp-style-080">
+          <h2 id="how-it-works-heading" class="lp-style-081" data-design-text-token="headline-lg">How it works</h2>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 items-stretch gap-gutter-lg">
-          <div class="bg-light-surface rounded-md border-2 border-light-outline p-gutter-lg shadow-[4px_4px_0_#111111] flex items-start gap-gutter-md">
-            <div class="w-10 h-10 rounded-full bg-highlight-yellow text-ink border-2 border-light-outline flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_edit</span>
+        <div class="lp-style-082">
+          <div class="lp-style-083">
+            <div class="lp-style-084">
+              <span class="lp-style-085" aria-hidden="true">person_edit</span>
             </div>
-            <div class="flex flex-col gap-gutter-xs">
-              <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">1. Create your profile</h3>
-              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Add your hobbies, favourite movie, and go-to song in under a minute.</p>
-            </div>
-          </div>
-
-          <div class="bg-light-surface rounded-md border-2 border-light-outline p-gutter-lg shadow-[4px_4px_0_#111111] flex items-start gap-gutter-md">
-            <div class="w-10 h-10 rounded-full bg-success-mint text-ink border-2 border-light-outline flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group_add</span>
-            </div>
-            <div class="flex flex-col gap-gutter-xs">
-              <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">2. Find people with common interests</h3>
-              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">See students across campus who match your taste and vibe.</p>
+            <div class="lp-style-086">
+              <h3 class="lp-style-087" data-design-text-token="title-lg">1. Create your profile</h3>
+              <p class="lp-style-088" data-design-text-token="body-sm">Add your hobbies, favourite movie, and go-to song in under a minute.</p>
             </div>
           </div>
 
-          <div class="bg-light-surface rounded-md border-2 border-light-outline p-gutter-lg shadow-[4px_4px_0_#111111] flex items-start gap-gutter-md">
-            <div class="w-10 h-10 rounded-full bg-lavender text-ink border-2 border-light-outline flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">forum</span>
+          <div class="lp-style-089">
+            <div class="lp-style-090">
+              <span class="lp-style-091" aria-hidden="true">group_add</span>
             </div>
-            <div class="flex flex-col gap-gutter-xs">
-              <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">3. Send a request and start chatting</h3>
-              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Once accepted, jump straight into real-time conversations.</p>
+            <div class="lp-style-092">
+              <h3 class="lp-style-093" data-design-text-token="title-lg">2. Find people with common interests</h3>
+              <p class="lp-style-094" data-design-text-token="body-sm">See students across campus who match your taste and vibe.</p>
+            </div>
+          </div>
+
+          <div class="lp-style-095">
+            <div class="lp-style-096">
+              <span class="lp-style-097" aria-hidden="true">forum</span>
+            </div>
+            <div class="lp-style-098">
+              <h3 class="lp-style-099" data-design-text-token="title-lg">3. Send a request and start chatting</h3>
+              <p class="lp-style-100" data-design-text-token="body-sm">Once accepted, jump straight into real-time conversations.</p>
             </div>
           </div>
         </div>
       </section>
 
       <!-- 3 Feature Cards Section -->
-      <section aria-label="Core features" class="max-w-6xl mx-auto px-page-margin pb-10 md:pb-12">
-        <div class="grid grid-cols-1 md:grid-cols-3 items-stretch gap-gutter-lg">
+      <section aria-label="Core features" class="lp-style-101">
+        <div class="lp-style-102">
 
           <!-- Feature Card 1: Match by interests -->
           <!-- COMPONENT: card-elevated -->
-          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface rounded-md border-2 border-light-outline p-gutter-xl shadow-[4px_4px_0_#111111] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#111111] transition-[transform,box-shadow] duration-state-change flex flex-col gap-gutter-md">
-            <div class="w-12 h-12 rounded-full bg-brand-coral text-ink border-2 border-light-outline flex items-center justify-center">
-              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">interests</span>
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lp-style-103">
+            <div class="lp-style-104">
+              <span class="lp-style-105" aria-hidden="true">interests</span>
             </div>
             <header>
-              <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Match by interests</h2>
+              <h2 class="lp-style-106" data-design-text-token="title-lg">Match by interests</h2>
             </header>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            <p class="lp-style-107" data-design-text-token="body-md">
               Add your hobbies, favourite movie, and go-to song to find students across campus who share your taste.
             </p>
           </article>
 
           <!-- Feature Card 2: Send friend requests -->
           <!-- COMPONENT: card-elevated -->
-          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface rounded-md border-2 border-light-outline p-gutter-xl shadow-[4px_4px_0_#111111] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#111111] transition-[transform,box-shadow] duration-state-change flex flex-col gap-gutter-md">
-            <div class="w-12 h-12 rounded-full bg-brand-blue text-light-on-secondary border-2 border-light-outline flex items-center justify-center">
-              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">person_add</span>
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lp-style-108">
+            <div class="lp-style-109">
+              <span class="lp-style-110" aria-hidden="true">person_add</span>
             </div>
             <header>
-              <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Send friend requests</h2>
+              <h2 class="lp-style-111" data-design-text-token="title-lg">Send friend requests</h2>
             </header>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            <p class="lp-style-112" data-design-text-token="body-md">
               Browse profiles with common interests and send a quick friend request—no awkward cold messages.
             </p>
           </article>
 
           <!-- Feature Card 3: Chat in real time -->
           <!-- COMPONENT: card-elevated -->
-          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface rounded-md border-2 border-light-outline p-gutter-xl shadow-[4px_4px_0_#111111] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#111111] transition-[transform,box-shadow] duration-state-change flex flex-col gap-gutter-md">
-            <div class="w-12 h-12 rounded-full bg-success-mint text-ink border-2 border-light-outline flex items-center justify-center">
-              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">chat_bubble</span>
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lp-style-113">
+            <div class="lp-style-114">
+              <span class="lp-style-115" aria-hidden="true">chat_bubble</span>
             </div>
             <header>
-              <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Chat in real time</h2>
+              <h2 class="lp-style-116" data-design-text-token="title-lg">Chat in real time</h2>
             </header>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            <p class="lp-style-117" data-design-text-token="body-md">
               As soon as your request is accepted, start messaging instantly to plan study sessions, coffee, or hangouts.
             </p>
           </article>
@@ -435,18 +292,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- Bold Final CTA Banner -->
-      <section aria-label="Get started with Linkup" class="max-w-6xl mx-auto px-page-margin pb-12">
-        <div class="relative rounded-md bg-brand-coral text-ink border-2 border-light-outline p-gutter-xl md:px-12 md:py-10 shadow-[4px_4px_0_#111111] flex flex-col md:flex-row items-center justify-between gap-gutter-lg text-center md:text-left">
-          <h2 class="font-display text-display-md-mobile md:text-display-md text-ink text-balance" data-design-text-token="display-md">
+      <section aria-label="Get started with Linkup" class="lp-style-118">
+        <div class="lp-style-119">
+          <h2 class="lp-style-120" data-design-text-token="display-md">
             Your people are already here.
           </h2>
-          <a href="pages/auth.html" class="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-md bg-highlight-yellow text-ink border-2 border-light-outline shadow-[4px_4px_0_#111111] font-label text-label-lg hover:bg-light-surface active:shadow-none active:translate-x-[4px] active:translate-y-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2 transition-all duration-state-change"><span data-design-text-token="label-lg">Get Started</span></a>
+          <a href="pages/auth.html" class="lp-style-121"><span data-design-text-token="label-lg">Get Started</span></a>
         </div>
       </section>
     </main>
 
     <!-- Reusable footer is rendered by components/footer.js -->
-    <footer id="site-footer"></footer>
+    <footer id="footer"></footer>
 
   </div>
 

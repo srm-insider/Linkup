@@ -2,7 +2,6 @@
   Linkup — Landing page interactions
   - Mobile navigation drawer
   - Smooth in-page navigation
-  - Safe CTA routing to the planned authentication page
 */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -35,10 +34,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Placeholder auth route: the team can replace this path when the auth page is merged.
-  document.querySelectorAll('a[href="pages/auth.html"]').forEach((link) => {
-    link.addEventListener("click", (event) => {
-      // Allow normal navigation. This handler is intentionally non-blocking.
-    });
-  });
 });
