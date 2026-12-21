@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Find your people. Start chatting. Linkup helps campus students connect through shared interests.">
+  <title>Linkup — Find your people. Start chatting.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <script src="components/footer.js" defer></script>
+  <script src="js/landing.js" defer></script>
+  <script type="module" src="js/guard.js"></script>
+</head>
+<body class="page page-landing">
+
+  <div class="page-shell">
+
+    <!-- Top Navbar -->
+    <header class="lp-style-003">
+      <div class="lp-style-004">
+        <a href="#top" class="lp-style-005">
+          <span class="lp-style-006">
+            <span class="lp-style-007" aria-hidden="true">forum</span>
+          </span>
+          <span class="lp-style-008" data-design-text-token="title-lg">Linkup</span>
+        </a>
+
+        <nav aria-label="Primary navigation" class="lp-style-009">
+          <a href="#how-it-works" class="lp-style-010" data-design-text-token="label-md">How it works</a>
+          <!-- COMPONENT: button-secondary -->
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="lp-style-011">
+            <span data-design-text-token="label-lg">Log in</span>
+          </button>
+        </nav>
+
+        <!-- Mobile Hamburger Button -->
+        <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Open menu" class="lp-style-012">
+          <span class="lp-style-013" aria-hidden="true">menu</span>
+        </button>
+      </div>
+
+      <!-- Mobile Hamburger Drawer -->
+      <div id="mobile-nav-drawer" hidden class="lp-style-014">
+        <a href="#how-it-works" class="lp-style-015" data-design-text-token="label-lg">How it works</a>
+        <a href="pages/auth.html" class="lp-style-016" data-design-text-token="label-lg">Log in</a>
+        <a href="pages/auth.html" class="lp-style-017" data-design-text-token="label-lg">Get Started</a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="top" class="lp-style-018">
+      <!-- Hero Section -->
+      <section class="lp-style-019">
+        <!-- Fun Neo-Brutalist Stickers in Empty Corners -->
+        <svg aria-hidden="true" class="lp-style-020" viewBox="0 0 40 40" fill="none">
+          <path d="M20 2L24.5 14.5L38 16L27.5 24.5L30.5 38L20 30.5L9.5 38L12.5 24.5L2 16L15.5 14.5L20 2Z" fill="currentColor" stroke="#111111" stroke-width="2.5" stroke-linejoin="round"></path>
+        </svg>
+        <svg aria-hidden="true" class="lp-style-021" viewBox="0 0 64 24" fill="none">
+          <path d="M3 16C10 5 18 5 25 16C32 27 40 5 47 16C52 24 57 14 61 8" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path>
+          <path d="M3 16C10 5 18 5 25 16C32 27 40 5 47 16C52 24 57 14 61 8" stroke="#111111" stroke-width="1.5" stroke-linecap="round"></path>
+        </svg>
+
+        <div class="lp-style-022">
+
+          <!-- Hero Copy -->
+          <div class="lp-style-023">
+            <!-- COMPONENT: typography-display -->
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="lp-style-024">Find your people. Start chatting.</h1>
+
+            <!-- COMPONENT: typography-body -->
+            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="lp-style-025">Meet college students who share your hobbies, favourite movies, and go-to songs—send a friend request and chat in real time.</p>
+
+            <div class="lp-style-026">
+              <!-- COMPONENT: button-primary -->
+              <a href="pages/auth.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="lp-style-027"><span data-design-text-token="label-lg">Get Started</span></a>
+
+              <!-- COMPONENT: button-secondary -->
+              <a href="#how-it-works" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="lp-style-028">
+                <span data-design-text-token="label-lg">See how it works</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Hero Stacked Profile Cards & Floating Chat Bubble -->
+          <div class="lp-style-029">
+            <!-- Crisp Neo-Brutalist Geometric Accent Block (no blur) -->
+            <div aria-hidden="true" class="lp-style-030"></div>
+
+            <!-- Corner Sparkle & Star Stickers -->
+            <svg aria-hidden="true" class="lp-style-031" viewBox="0 0 40 40" fill="none">
+              <path d="M20 2C20 12 28 20 38 20C28 20 20 28 20 38C20 28 12 20 2 20C12 20 20 12 20 2Z" fill="currentColor" stroke="#111111" stroke-width="2.5" stroke-linejoin="round"></path>
+            </svg>
+            <svg aria-hidden="true" class="lp-style-032" viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="14" fill="currentColor" stroke="#111111" stroke-width="2.5"></circle>
+              <path d="M12 18L16 22L24 14" stroke="#111111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+
+            <div class="lp-style-033">
+              <!-- Back Tilted Profile Card -->
+              <article class="lp-style-034">
+                <header class="lp-style-035">
+                  <div class="lp-style-036">
+                    <div class="lp-style-037">
+                      <span data-design-text-token="label-md">LC</span>
+                    </div>
+                    <div>
+                      <h2 class="lp-style-038" data-design-text-token="label-lg">Leo Chen</h2>
+                      <p class="lp-style-039" data-design-text-token="body-sm">Junior • Game Design</p>
+                    </div>
+                  </div>
+                  <span class="lp-style-040" data-design-text-token="label-sm">4 shared</span>
+                </header>
+                <div class="lp-style-041">
+                  <span class="lp-style-042" data-design-text-token="label-sm">Gaming</span>
+                  <span class="lp-style-043" data-design-text-token="label-sm">Anime</span>
+                </div>
+              </article>
+
+              <!-- Front Tilted Profile Card -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="lp-style-044">
+                <header class="lp-style-045">
+                  <div class="lp-style-046">
+                    <div class="lp-style-047">
+                      <span data-design-text-token="label-lg">MP</span>
+                    </div>
+                    <div>
+                      <h2 class="lp-style-048" data-design-text-token="title-lg">Maya Patel</h2>
+                      <p class="lp-style-049" data-design-text-token="body-sm">Sophomore • Computer Science</p>
+                    </div>
+                  </div>
+                  <span class="lp-style-050" data-design-text-token="label-sm">3 shared</span>
+                </header>
+
+                <div class="lp-style-051">
+                  <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="lp-style-052">
+                    <span data-design-text-token="label-md">Photography</span>
+                  </span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="lp-style-053">
+                    <span class="lp-style-054" aria-hidden="true">music_note</span>
+                    <span data-design-text-token="label-md">Frank Ocean — Ivy</span>
+                  </span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="lp-style-055">
+                    <span class="lp-style-056" aria-hidden="true">movie</span>
+                    <span data-design-text-token="label-md">Past Lives</span>
+                  </span>
+                </div>
+              </article>
+
+              <!-- Floating Chat Bubble -->
+              <div class="lp-style-057">
+                <span class="lp-style-058" aria-hidden="true">chat_bubble</span>
+                <p class="lp-style-059" data-design-text-token="body-sm">
+                  Film night at 7—want to grab seats?
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Scrolling Interest Chips Row -->
+      <section aria-label="Popular campus interests" class="lp-style-060">
+        <div class="lp-style-061">
+          <div class="lp-style-062">
+            <span class="lp-style-063" data-design-text-token="label-md">
+              <span class="lp-style-064" aria-hidden="true">music_note</span>
+              <span>Music</span>
+            </span>
+            <span class="lp-style-065" data-design-text-token="label-md">
+              <span class="lp-style-066" aria-hidden="true">sports_esports</span>
+              <span>Gaming</span>
+            </span>
+            <span class="lp-style-067" data-design-text-token="label-md">
+              <span class="lp-style-068" aria-hidden="true">code</span>
+              <span>Coding</span>
+            </span>
+            <span class="lp-style-069" data-design-text-token="label-md">
+              <span class="lp-style-070" aria-hidden="true">auto_awesome</span>
+              <span>Anime</span>
+            </span>
+            <span class="lp-style-071" data-design-text-token="label-md">
+              <span class="lp-style-072" aria-hidden="true">sports_soccer</span>
+              <span>Football</span>
+            </span>
+            <span class="lp-style-073" data-design-text-token="label-md">
+              <span class="lp-style-074" aria-hidden="true">photo_camera</span>
+              <span>Photography</span>
+            </span>
+            <span class="lp-style-075" data-design-text-token="label-md">
+              <span class="lp-style-076" aria-hidden="true">flight_takeoff</span>
+              <span>Travel</span>
+            </span>
+            <span class="lp-style-077" data-design-text-token="label-md">
+              <span class="lp-style-078" aria-hidden="true">movie</span>
+              <span>Movies</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works Section -->
+      <section id="how-it-works" aria-labelledby="how-it-works-heading" class="lp-style-079">
+        <div class="lp-style-080">
+          <h2 id="how-it-works-heading" class="lp-style-081" data-design-text-token="headline-lg">How it works</h2>
+        </div>
+
+        <div class="lp-style-082">
+          <div class="lp-style-083">
+            <div class="lp-style-084">
+              <span class="lp-style-085" aria-hidden="true">person_edit</span>
+            </div>
+            <div class="lp-style-086">
+              <h3 class="lp-style-087" data-design-text-token="title-lg">1. Create your profile</h3>
+              <p class="lp-style-088" data-design-text-token="body-sm">Add your hobbies, favourite movie, and go-to song in under a minute.</p>
+            </div>
+          </div>
+
+          <div class="lp-style-089">
+            <div class="lp-style-090">
+              <span class="lp-style-091" aria-hidden="true">group_add</span>
+            </div>
+            <div class="lp-style-092">
+              <h3 class="lp-style-093" data-design-text-token="title-lg">2. Find people with common interests</h3>
+              <p class="lp-style-094" data-design-text-token="body-sm">See students across campus who match your taste and vibe.</p>
+            </div>
+          </div>
+
+          <div class="lp-style-095">
+            <div class="lp-style-096">
+              <span class="lp-style-097" aria-hidden="true">forum</span>
+            </div>
+            <div class="lp-style-098">
+              <h3 class="lp-style-099" data-design-text-token="title-lg">3. Send a request and start chatting</h3>
+              <p class="lp-style-100" data-design-text-token="body-sm">Once accepted, jump straight into real-time conversations.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Feature Cards Section -->
+      <section aria-label="Core features" class="lp-style-101">
+        <div class="lp-style-102">
+
+          <!-- Feature Card 1: Match by interests -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lp-style-103">
+            <div class="lp-style-104">
+              <span class="lp-style-105" aria-hidden="true">interests</span>
+            </div>
+            <header>
+              <h2 class="lp-style-106" data-design-text-token="title-lg">Match by interests</h2>
+            </header>
+            <p class="lp-style-107" data-design-text-token="body-md">
+              Add your hobbies, favourite movie, and go-to song to find students across campus who share your taste.
+            </p>
+          </article>
+
+          <!-- Feature Card 2: Send friend requests -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lp-style-108">
+            <div class="lp-style-109">
+              <span class="lp-style-110" aria-hidden="true">person_add</span>
+            </div>
+            <header>
+              <h2 class="lp-style-111" data-design-text-token="title-lg">Send friend requests</h2>
+            </header>
+            <p class="lp-style-112" data-design-text-token="body-md">
+              Browse profiles with common interests and send a quick friend request—no awkward cold messages.
+            </p>
+          </article>
+
+          <!-- Feature Card 3: Chat in real time -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lp-style-113">
+            <div class="lp-style-114">
+              <span class="lp-style-115" aria-hidden="true">chat_bubble</span>
+            </div>
+            <header>
+              <h2 class="lp-style-116" data-design-text-token="title-lg">Chat in real time</h2>
+            </header>
+            <p class="lp-style-117" data-design-text-token="body-md">
+              As soon as your request is accepted, start messaging instantly to plan study sessions, coffee, or hangouts.
+            </p>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Bold Final CTA Banner -->
+      <section aria-label="Get started with Linkup" class="lp-style-118">
+        <div class="lp-style-119">
+          <h2 class="lp-style-120" data-design-text-token="display-md">
+            Your people are already here.
+          </h2>
+          <a href="pages/auth.html" class="lp-style-121"><span data-design-text-token="label-lg">Get Started</span></a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Reusable footer is rendered by components/footer.js -->
+    <footer id="footer"></footer>
+
+  </div>
+
+
+
+</body>
+</html>
