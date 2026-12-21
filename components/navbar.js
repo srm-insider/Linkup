@@ -1,9 +1,10 @@
-
-/**
+﻿/**
  * Linkup Navbar Component
  * Task: T2
  * Developer: Kavya Verma
  */
+
+import { logout } from '../js/auth.js';
 
 // Load navbar CSS automatically
 function loadNavbarCSS() {
@@ -22,10 +23,8 @@ function loadNavbarCSS() {
 export function renderNavbar({
   activePage = 'discover',
   profile = {},
-  pendingRequests = 0,
-  onLogout = () => {}
+  pendingRequests = 0
 } = {}) {
-
   const navItems = [
     { name: 'Discover', href: 'discover.html', page: 'discover' },
     { name: 'Requests', href: 'requests.html', page: 'requests' },
@@ -103,7 +102,6 @@ export function renderNavbar({
 }
 
 export function initNavbar(options = {}) {
-
   loadNavbarCSS();
 
   const navbar = document.querySelector('#navbar');
@@ -118,6 +116,6 @@ export function initNavbar(options = {}) {
   const logoutButton = navbar.querySelector('#navbarLogout');
 
   if (logoutButton) {
-    logoutButton.addEventListener('click', options.onLogout);
+    logoutButton.addEventListener('click', logout);
   }
 }
