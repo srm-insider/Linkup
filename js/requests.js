@@ -444,10 +444,20 @@ function listenForChanges() {
     }, 300);
   };
 
+  // Supabase cannot filter DELETE events (they only carry the row id), so listen to
+  // all deletes and reload only when the deleted request is one shown on this page.
+  const onDelete = (payload) => {
+    const id = payload.old?.id;
+    if ([...received, ...sent].some((r) => r.id === id)) reload();
+  };
+
   supabase
     .channel(`requests-${me.id}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${me.id}` }, reload)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests', filter: `sender_id=eq.${me.id}` }, reload)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${me.id}` }, reload)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${me.id}` }, reload)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friend_requests', filter: `sender_id=eq.${me.id}` }, reload)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friend_requests', filter: `sender_id=eq.${me.id}` }, reload)
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'friend_requests' }, onDelete)
     .subscribe();
 }
 
