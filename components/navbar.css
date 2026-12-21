@@ -1,6 +1,6 @@
-
 /* =================================
    LINKUP NAVBAR — T2
+   Shared design system integration
 ================================= */
 
 #navbar {
@@ -8,9 +8,9 @@
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: #ffffff;
-  border-bottom: 1px solid #eaeaea;
-  font-family: Arial, sans-serif;
+  background: var(--linkup-surface, #ffffff);
+  border-bottom: 2px solid var(--linkup-outline, #111111);
+  font-family: var(--font-body, "Inter", sans-serif);
 }
 
 .navbar-container {
@@ -25,14 +25,15 @@
 }
 
 .navbar-logo {
-  color: #202124;
+  color: var(--linkup-ink, #111111);
+  font-family: var(--font-display, "Space Grotesk", sans-serif);
   font-size: 26px;
   font-weight: 800;
   text-decoration: none;
 }
 
 .navbar-logo span {
-  color: #6c63ff;
+  color: var(--linkup-coral, #FF5C5C);
 }
 
 .navbar-desktop {
@@ -43,7 +44,7 @@
 
 .navbar-link {
   position: relative;
-  color: #666666;
+  color: var(--linkup-muted, #333333);
   text-decoration: none;
   font-size: 15px;
   font-weight: 600;
@@ -53,7 +54,7 @@
 
 .navbar-link:hover,
 .navbar-link.active {
-  color: #6c63ff;
+  color: var(--linkup-blue, #3D5AFE);
 }
 
 .navbar-link.active::after {
@@ -62,9 +63,9 @@
   left: 0;
   bottom: 2px;
   width: 100%;
-  height: 2px;
-  background: #6c63ff;
-  border-radius: 2px;
+  height: 3px;
+  background: var(--linkup-coral, #FF5C5C);
+  border-radius: var(--linkup-radius-sm, 6px);
 }
 
 .navbar-badge {
@@ -75,8 +76,8 @@
   height: 19px;
   margin-left: 5px;
   padding: 0 5px;
-  border-radius: 50px;
-  background: #ef4444;
+  border-radius: var(--linkup-radius-pill, 999px);
+  background: var(--linkup-error, #DC2626);
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
@@ -100,31 +101,36 @@
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #eeeeee;
+  border: 2px solid var(--linkup-outline, #111111);
 }
 
 .navbar-username {
-  color: #333333;
+  color: var(--linkup-ink, #111111);
   font-size: 14px;
   font-weight: 600;
 }
 
 .navbar-logout {
-  border: 1px solid #dddddd;
-  background: #ffffff;
-  color: #444444;
+  border: 2px solid var(--linkup-outline, #111111);
+  background: var(--linkup-surface, #ffffff);
+  color: var(--linkup-ink, #111111);
   padding: 9px 15px;
-  border-radius: 8px;
+  border-radius: var(--linkup-radius-md, 8px);
+  box-shadow: var(--linkup-shadow-sm, 2px 2px 0 #111111);
+  font-family: var(--font-body, "Inter", sans-serif);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
 .navbar-logout:hover {
-  background: #f5f4ff;
-  color: #6c63ff;
-  border-color: #6c63ff;
+  background: var(--linkup-yellow, #FFD23F);
+}
+
+.navbar-logout:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .navbar-mobile {
@@ -134,7 +140,6 @@
 /* Mobile layout */
 
 @media (max-width: 768px) {
-
   .navbar-container {
     min-height: 60px;
     padding: 0 18px;
@@ -170,8 +175,8 @@
     min-height: 60px;
     justify-content: space-around;
     align-items: center;
-    background: #ffffff;
-    border-top: 1px solid #eaeaea;
+    background: var(--linkup-surface, #ffffff);
+    border-top: 2px solid var(--linkup-outline, #111111);
     z-index: 1000;
     padding: 0 8px;
   }
