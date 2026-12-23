@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../css/global.css">
   <link rel="stylesheet" href="../css/profile.css">
 </head>
@@ -18,7 +19,7 @@
   <header id="navbar"></header>
 
   <main class="profile-page">
-    <section class="profile-card">
+    <section class="profile-card is-loading" id="profileCard" aria-busy="true">
       <div class="profile-cover" aria-hidden="true"></div>
 
       <div class="profile-content">
@@ -26,13 +27,12 @@
           <img
             id="profileAvatar"
             class="profile-avatar"
-            src=""
-            alt="Profile picture"
+            alt=""
           >
 
           <div class="profile-heading">
-            <h1 id="profileName">Loading...</h1>
-            <p id="profileUsername">@username</p>
+            <h1 id="profileName"><span class="sr-only">Loading profile…</span></h1>
+            <p id="profileUsername"></p>
           </div>
 
           <button id="editProfileBtn" type="button" hidden>
@@ -44,7 +44,11 @@
 
         <section class="profile-section">
           <h2>My Interests</h2>
-          <div id="profileHobbies" class="hobby-list"></div>
+          <div id="profileHobbies" class="hobby-list">
+            <span class="hobby-chip skeleton-chip" aria-hidden="true"></span>
+            <span class="hobby-chip skeleton-chip" aria-hidden="true"></span>
+            <span class="hobby-chip skeleton-chip" aria-hidden="true"></span>
+          </div>
         </section>
 
         <section class="profile-section">
@@ -56,6 +60,11 @@
           <h2>Favourite Song</h2>
           <p id="profileSong"></p>
         </section>
+      </div>
+
+      <div id="profileError" class="profile-error" role="alert" hidden>
+        <p>We couldn't load this profile. Check your connection and try again.</p>
+        <button type="button" id="profileRetryBtn">Try again</button>
       </div>
     </section>
 
@@ -101,6 +110,9 @@
     </section>
   </main>
 
+  <footer id="footer"></footer>
+
+  <script src="../components/footer.js" defer></script>
   <script type="module" src="../js/profile.js"></script>
 </body>
 </html>

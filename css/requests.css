@@ -4,10 +4,6 @@
 ================================= */
 
 /* Leave room for the navbar's fixed bottom tab bar on phones. */
-.requests-body {
-  padding-bottom: 64px;
-}
-
 .requests-page {
   padding-top: var(--linkup-space-lg);
   padding-bottom: var(--linkup-space-xl);
@@ -308,9 +304,6 @@
 }
 
 @media (min-width: 769px) {
-  .requests-body {
-    padding-bottom: 0;
-  }
 
   .requests-page {
     padding-top: var(--linkup-space-xl);

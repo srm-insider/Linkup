@@ -19,6 +19,14 @@ function loadNavbarCSS() {
   stylesheet.setAttribute('data-linkup-navbar-css', '');
 
   document.head.appendChild(stylesheet);
+
+  // The tab bar icons use Material Symbols; load the font on pages that don't already.
+  if (!document.querySelector('link[href*="Material+Symbols"]')) {
+    const icons = document.createElement('link');
+    icons.rel = 'stylesheet';
+    icons.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block';
+    document.head.appendChild(icons);
+  }
 }
 
 export function renderNavbar({
@@ -26,9 +34,14 @@ export function renderNavbar({
   pendingRequests = 0
 } = {}) {
   const navItems = [
-    { name: 'Discover', href: 'discover.html', page: 'discover' },
-    { name: 'Requests', href: 'requests.html', page: 'requests' },
-    { name: 'Chat', href: 'chat.html', page: 'chat' }
+    { name: 'Discover', href: 'discover.html', page: 'discover', icon: 'explore' },
+    { name: 'Requests', href: 'requests.html', page: 'requests', icon: 'person_add' },
+    { name: 'Chat', href: 'chat.html', page: 'chat', icon: 'forum' }
+  ];
+
+  const tabItems = [
+    ...navItems,
+    { name: 'Profile', href: 'profile.html', page: 'profile', icon: 'person' }
   ];
 
   // TODO(T13): Connect Kalp's shared pending-request count function here.
@@ -46,11 +59,37 @@ export function renderNavbar({
       <a
         href="${item.href}"
         class="navbar-link ${activePage === item.page ? 'active' : ''}"
+        ${activePage === item.page ? 'aria-current="page"' : ''}
       >
         ${item.name}
         ${item.page === 'requests' ? requestBadge : ''}
       </a>
     `).join('');
+  };
+
+  // Mobile tab bar: icon + label, badge sits on the Requests icon.
+  const createTabs = () => {
+    return tabItems.map(item => {
+      const isActive = activePage === item.page;
+      const badgeLabel = item.page === 'requests' && safePendingRequests > 0
+        ? `, ${safePendingRequests} pending`
+        : '';
+
+      return `
+        <a
+          href="${item.href}"
+          class="navbar-tab ${isActive ? 'active' : ''}"
+          ${isActive ? 'aria-current="page"' : ''}
+          aria-label="${item.name}${badgeLabel}"
+        >
+          <span class="navbar-tab-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">${item.icon}</span>
+            ${item.page === 'requests' ? requestBadge : ''}
+          </span>
+          <span class="navbar-tab-label" aria-hidden="true">${item.name}</span>
+        </a>
+      `;
+    }).join('');
   };
 
   return `
@@ -60,7 +99,7 @@ export function renderNavbar({
         Linkup<span>.</span>
       </a>
 
-      <nav class="navbar-desktop">
+      <nav class="navbar-desktop" aria-label="Main">
         ${createNavLinks()}
       </nav>
 
@@ -88,15 +127,8 @@ export function renderNavbar({
 
     </div>
 
-    <nav class="navbar-mobile">
-      ${createNavLinks()}
-
-      <a
-        href="../pages/profile.html"
-        class="navbar-link ${activePage === 'profile' ? 'active' : ''}"
-      >
-        Profile
-      </a>
+    <nav class="navbar-mobile" aria-label="Main">
+      ${createTabs()}
     </nav>
   `;
 }
@@ -112,6 +144,9 @@ export function initNavbar(options = {}) {
   }
 
   navbar.innerHTML = renderNavbar(options);
+
+  // Leaves room at the bottom of the page for the mobile tab bar.
+  document.body.classList.add('has-tabbar');
 
   // Insert database-provided profile information safely.
   const profile = options.profile || {};

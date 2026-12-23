@@ -45,12 +45,25 @@ const elements = {
   hobbyOptions: document.getElementById('hobbyOptions'),
   movieInput: document.getElementById('favMovie'),
   songInput: document.getElementById('favSong'),
-  avatarInput: document.getElementById('avatarFile')
+  avatarInput: document.getElementById('avatarFile'),
+  card: document.getElementById('profileCard'),
+  error: document.getElementById('profileError'),
+  retryButton: document.getElementById('profileRetryBtn')
 };
 
 document.addEventListener('DOMContentLoaded', loadProfile);
 
+function setLoading(isLoading) {
+  elements.card.classList.toggle('is-loading', isLoading);
+  elements.card.setAttribute('aria-busy', String(isLoading));
+  if (isLoading) elements.error.hidden = true;
+}
+
+elements.retryButton.addEventListener('click', loadProfile);
+
 async function loadProfile() {
+  setLoading(true);
+
   try {
     const auth = await requireAuth();
     if (!auth?.user) return;
@@ -72,6 +85,7 @@ async function loadProfile() {
     if (error) throw error;
 
     if (!profile) {
+      setLoading(false);
       elements.name.textContent = 'Profile not found';
       elements.username.textContent = '';
       elements.bio.textContent = 'This profile could not be found.';
@@ -81,6 +95,7 @@ async function loadProfile() {
 
     currentProfile = profile;
     displayProfile(profile);
+    setLoading(false);
     elements.editButton.hidden = !isOwnProfile;
 
     // The navbar must always show the logged-in user's information,
@@ -107,7 +122,9 @@ async function loadProfile() {
     buildHobbyOptions();
   } catch (error) {
     console.error('Error loading profile:', error);
-    showMessage('Unable to load your profile. Please try again.', 'error');
+    setLoading(false);
+    elements.card.classList.add('has-error');
+    elements.error.hidden = false;
   }
 }
 
@@ -116,6 +133,8 @@ function displayProfile(profile) {
   elements.username.textContent = `@${profile.username || 'user'}`;
   elements.bio.textContent = profile.bio || 'No bio added yet.';
 
+  elements.card.classList.remove('has-error');
+  elements.avatar.alt = `${profile.full_name || 'User'}'s profile picture`;
   elements.avatar.src = profile.avatar_url || defaultAvatar(profile.full_name);
   elements.avatar.onerror = () => {
     elements.avatar.onerror = null;

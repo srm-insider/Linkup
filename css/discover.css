@@ -469,13 +469,6 @@
   }
 }
 
-/* Leave room for the shared navbar's mobile tab bar (shown up to 768px). */
-@media (max-width: 768px) {
-  .discover {
-    padding-bottom: 96px;
-  }
-}
-
 /* ---------- Live data (T12) ---------- */
 .sr-only {
   position: absolute;

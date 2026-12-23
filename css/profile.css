@@ -310,3 +310,109 @@ textarea:focus-visible {
     padding: var(--linkup-space-xl);
   }
 }
+
+/* Loading skeleton, shown until the profile arrives */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.profile-card.is-loading :is(.profile-avatar, #profileName, #profileUsername, #profileBio, #profileMovie, #profileSong, .skeleton-chip) {
+  color: transparent;
+  background: var(--linkup-surface-container);
+  border-color: var(--linkup-surface-container);
+  animation: profile-pulse 1.2s ease-in-out infinite;
+}
+
+.profile-card.is-loading :is(#profileName, #profileUsername, #profileBio, #profileMovie, #profileSong) {
+  border-radius: var(--linkup-radius-sm);
+}
+
+.profile-card.is-loading #profileName {
+  width: 70%;
+  min-height: 2rem;
+}
+
+.profile-card.is-loading #profileUsername {
+  width: 40%;
+  min-height: 1rem;
+}
+
+.profile-card.is-loading #profileBio {
+  min-height: 3rem;
+}
+
+.profile-card.is-loading :is(#profileMovie, #profileSong) {
+  width: 50%;
+  min-height: 1.25rem;
+}
+
+.skeleton-chip {
+  width: 76px;
+  height: 34px;
+}
+
+.profile-card:not(.is-loading) .skeleton-chip {
+  display: none;
+}
+
+@keyframes profile-pulse {
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-card.is-loading * {
+    animation: none !important;
+  }
+}
+
+/* Error state */
+
+.profile-card.has-error .profile-content {
+  display: none;
+}
+
+.profile-error {
+  padding: var(--linkup-space-xl) var(--linkup-space-lg);
+  text-align: center;
+}
+
+.profile-error p {
+  margin: 0 0 var(--linkup-space-md);
+  color: var(--linkup-muted);
+}
+
+.profile-error button {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 2px solid var(--linkup-ink);
+  border-radius: var(--linkup-radius-md);
+  background: var(--linkup-yellow);
+  color: var(--linkup-ink);
+  font-weight: 700;
+  box-shadow: var(--linkup-shadow-sm);
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.profile-error button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--linkup-shadow-md);
+}
+
+.profile-error button:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.profile-error button:focus-visible {
+  outline: 3px solid var(--linkup-blue);
+  outline-offset: 3px;
+}
