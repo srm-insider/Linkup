@@ -1,4 +1,5 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// Pinned to an exact version so browsers can cache it for a year instead of re-checking it.
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 
 // Public Supabase project credentials (safe for browser use with RLS enabled).
 // Never place the service_role / secret key in frontend code.

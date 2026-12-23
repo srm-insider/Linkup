@@ -8,6 +8,54 @@ const DISCOVER_URL = new URL('../pages/discover.html', import.meta.url).href;
 
 let guardPromise = null;
 
+// The logged-in user's own profile (name, photo, onboarded) is cached for this browser tab,
+// so moving between pages doesn't wait on the same Supabase lookup every time.
+// The cache is refreshed in the background on each page and cleared on logout.
+const PROFILE_FIELDS = 'id, onboarded, username, full_name, avatar_url';
+const cacheKey = (userId) => `linkup:profile:${userId}`;
+
+function readCachedProfile(userId) {
+  try {
+    return JSON.parse(sessionStorage.getItem(cacheKey(userId)) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** Saves the user's own profile so the next page can use it straight away. */
+export function cacheOwnProfile(profile) {
+  if (!profile?.id) return;
+  try {
+    sessionStorage.setItem(cacheKey(profile.id), JSON.stringify(profile));
+  } catch {
+    // Storage full or blocked (private mode): pages simply fetch every time.
+  }
+}
+
+function clearProfileCache() {
+  try {
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith('linkup:'))
+      .forEach((key) => sessionStorage.removeItem(key));
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT') clearProfileCache();
+});
+
+async function fetchOwnProfile(userId) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select(PROFILE_FIELDS)
+    .eq('id', userId)
+    .maybeSingle();
+  if (!error && data) cacheOwnProfile(data);
+  return { data, error };
+}
+
 function getPageContext() {
   const pathname = window.location.pathname;
   const isPagesRoute = pathname.includes('/pages/');
@@ -38,11 +86,18 @@ async function checkAuth() {
     return null;
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('id, onboarded')
-    .eq('id', session.user.id)
-    .maybeSingle();
+  // Onboarding only ever goes from false to true, so a cached "onboarded" profile is safe to trust;
+  // the database rules still protect every read and write.
+  const cached = readCachedProfile(session.user.id);
+  let profile;
+  let profileError = null;
+
+  if (cached?.onboarded) {
+    profile = cached;
+    fetchOwnProfile(session.user.id); // refresh quietly for the next page
+  } else {
+    ({ data: profile, error: profileError } = await fetchOwnProfile(session.user.id));
+  }
 
   if (profileError) {
     console.error('[guard] Failed to fetch profile:', profileError.message);

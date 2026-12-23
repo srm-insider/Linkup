@@ -375,21 +375,15 @@ input.addEventListener('keydown', (e) => {
 
 // ---------- loading friends ----------
 async function loadFriends() {
-  const { data: rows, error } = await supabase
-    .from('friend_requests')
-    .select('sender_id, receiver_id')
-    .eq('status', 'accepted')
-    .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`);
-  if (error) throw error;
-
-  const ids = [...new Set(rows.map((r) => (r.sender_id === me.id ? r.receiver_id : r.sender_id)))];
-  if (!ids.length) {
-    friends = [];
-    return;
-  }
-
-  const [profiles, recent] = await Promise.all([
-    supabase.from('profiles').select('id, username, full_name, avatar_url').in('id', ids),
+  // Friends (with their names and photos) and recent messages load together in one round trip.
+  const [friendRows, recent] = await Promise.all([
+    supabase
+      .from('friend_requests')
+      .select(`sender_id, receiver_id,
+        sender:sender_id (id, username, full_name, avatar_url),
+        receiver:receiver_id (id, username, full_name, avatar_url)`)
+      .eq('status', 'accepted')
+      .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`),
     supabase
       .from('messages')
       .select('id, sender_id, receiver_id, content, created_at')
@@ -397,10 +391,16 @@ async function loadFriends() {
       .order('created_at', { ascending: false })
       .limit(500),
   ]);
-  if (profiles.error) throw profiles.error;
+  if (friendRows.error) throw friendRows.error;
   if (recent.error) throw recent.error;
 
-  friends = profiles.data || [];
+  const byId = new Map();
+  (friendRows.data || []).forEach((r) => {
+    const friend = r.sender_id === me.id ? r.receiver : r.sender;
+    if (friend?.id) byId.set(friend.id, friend);
+  });
+  friends = [...byId.values()];
+
   (recent.data || []).forEach((m) => {
     const id = otherId(m);
     if (!lastMessage.has(id)) lastMessage.set(id, m);

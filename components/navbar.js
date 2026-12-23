@@ -24,7 +24,7 @@ function loadNavbarCSS() {
   if (!document.querySelector('link[href*="Material+Symbols"]')) {
     const icons = document.createElement('link');
     icons.rel = 'stylesheet';
-    icons.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block';
+    icons.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=add,arrow_back,auto_awesome,celebration,chat,chat_bubble,check,close,code,explore,flight_takeoff,forum,group,group_add,groups,hourglass_top,interests,mark_email_unread,menu,mood,movie,music_note,notifications,notifications_active,notifications_off,person,person_add,person_edit,photo_camera,schedule,search,send,sports_esports,sports_soccer,undo&display=block';
     document.head.appendChild(icons);
   }
 }

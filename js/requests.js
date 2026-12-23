@@ -47,12 +47,9 @@ async function init() {
   // guard.js has already redirected logged-out or not-onboarded users.
   if (!auth?.user) return;
 
-  const { data: ownProfile } = await supabase
-    .from('profiles')
-    .select('id, username, full_name, avatar_url')
-    .eq('id', auth.user.id)
-    .maybeSingle();
-  me = ownProfile || { id: auth.user.id };
+  // guard.js already loaded the user's own profile, so the navbar can show immediately.
+  me = auth.profile || { id: auth.user.id };
+  initNavbar({ activePage: 'requests', profile: me, pendingRequests: Number(sessionStorage.getItem(`linkup:pending:${me.id}`)) || 0 });
 
   await load();
   listenForChanges();
@@ -64,12 +61,19 @@ async function load() {
   try {
     const { data: rows, error } = await supabase
       .from('friend_requests')
-      .select('id, sender_id, receiver_id, status, created_at')
+      // Names and photos come back in the same request instead of a second round trip.
+      .select(`id, sender_id, receiver_id, status, created_at,
+        sender:sender_id (id, username, full_name, avatar_url),
+        receiver:receiver_id (id, username, full_name, avatar_url)`)
       .eq('status', 'pending')
       .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
+
+    rows.forEach((r) => {
+      [r.sender, r.receiver].forEach((p) => { if (p?.id) profilesById.set(p.id, p); });
+    });
 
     received = rows.filter((r) => r.receiver_id === me.id);
     sent = rows.filter((r) => r.sender_id === me.id);
@@ -130,6 +134,7 @@ function renderList(kind, rows) {
 }
 
 function renderNavbar() {
+  try { sessionStorage.setItem(`linkup:pending:${me.id}`, String(received.length)); } catch { /* ignore */ }
   initNavbar({ activePage: 'requests', profile: me, pendingRequests: received.length });
 }
 

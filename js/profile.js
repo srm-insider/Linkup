@@ -1,6 +1,6 @@
 
 import { supabase } from './supabase.js';
-import { requireAuth } from './guard.js';
+import { requireAuth, cacheOwnProfile } from './guard.js';
 import { initNavbar } from '../components/navbar.js';
 
 // No photo yet: show the person's own initials instead of a generic "US".
@@ -68,6 +68,13 @@ async function loadProfile() {
     const auth = await requireAuth();
     if (!auth?.user) return;
 
+    // guard.js already has the user's own profile: show the navbar right away.
+    initNavbar({
+      activePage: 'profile',
+      profile: auth.profile || {},
+      pendingRequests: Number(sessionStorage.getItem(`linkup:pending:${auth.user.id}`)) || 0
+    });
+
     const requestedId =
       new URLSearchParams(window.location.search).get('id');
 
@@ -97,27 +104,6 @@ async function loadProfile() {
     displayProfile(profile);
     setLoading(false);
     elements.editButton.hidden = !isOwnProfile;
-
-    // The navbar must always show the logged-in user's information,
-    // not the profile currently being viewed.
-    let navbarProfile = profile;
-
-    if (!isOwnProfile) {
-      const { data: ownProfile, error: ownProfileError } =
-        await supabase
-          .from('profiles')
-          .select('username, full_name, avatar_url')
-          .eq('id', auth.user.id)
-          .maybeSingle();
-
-      if (ownProfileError) throw ownProfileError;
-      navbarProfile = ownProfile || {};
-    }
-
-    initNavbar({
-      activePage: 'profile',
-      profile: navbarProfile
-    });
 
     buildHobbyOptions();
   } catch (error) {
@@ -355,9 +341,19 @@ elements.form.addEventListener('submit', async event => {
     currentProfile = data;
     displayProfile(currentProfile);
 
+    // Keep the cached copy in step so other pages show the new name and photo.
+    cacheOwnProfile({
+      id: data.id,
+      onboarded: data.onboarded,
+      username: data.username,
+      full_name: data.full_name,
+      avatar_url: data.avatar_url
+    });
+
     initNavbar({
       activePage: 'profile',
-      profile: currentProfile
+      profile: currentProfile,
+      pendingRequests: Number(sessionStorage.getItem(`linkup:pending:${data.id}`)) || 0
     });
 
     elements.formSection.hidden = true;
