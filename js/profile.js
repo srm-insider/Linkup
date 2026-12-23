@@ -2,6 +2,7 @@
 import { supabase } from './supabase.js';
 import { requireAuth, cacheOwnProfile } from './guard.js';
 import { initNavbar } from '../components/navbar.js';
+import { watchIncoming } from './notify.js';
 
 // No photo yet: show the person's own initials instead of a generic "US".
 const defaultAvatar = name =>
@@ -74,6 +75,8 @@ async function loadProfile() {
       profile: auth.profile || {},
       pendingRequests: Number(sessionStorage.getItem(`linkup:pending:${auth.user.id}`)) || 0
     });
+
+    watchIncoming(auth.user.id);
 
     const requestedId =
       new URLSearchParams(window.location.search).get('id');

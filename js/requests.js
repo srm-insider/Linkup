@@ -7,6 +7,7 @@
 import { supabase } from './supabase.js';
 import { requireAuth } from './guard.js';
 import { initNavbar } from '../components/navbar.js';
+import { watchIncoming } from './notify.js';
 
 const els = {
   tabs: [...document.querySelectorAll('.requests-tab')],
@@ -53,6 +54,7 @@ async function init() {
 
   await load();
   listenForChanges();
+  watchIncoming(me.id, { requests: false }); // this page already shows new requests live
 }
 
 // ---------- Loading ----------

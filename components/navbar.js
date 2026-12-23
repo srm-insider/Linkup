@@ -6,6 +6,7 @@
  */
 
 import { logout } from '../js/auth.js';
+import { notificationState, toggleNotifications, onNotificationStateChange } from '../js/notify.js';
 
 // Load navbar CSS automatically
 function loadNavbarCSS() {
@@ -105,6 +106,15 @@ export function renderNavbar({
 
       <div class="navbar-profile">
 
+        <button
+          type="button"
+          class="navbar-bell"
+          id="navbarNotify"
+          aria-pressed="false"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">notifications_off</span>
+        </button>
+
         <a href="../pages/profile.html" class="navbar-user">
           <img
             src=""
@@ -184,9 +194,47 @@ export function initNavbar(options = {}) {
     username.textContent = `@${profileUsername}`;
   }
 
+  setupBell(navbar.querySelector('#navbarNotify'));
+
   const logoutButton = navbar.querySelector('#navbarLogout');
 
   if (logoutButton) {
     logoutButton.addEventListener('click', logout);
   }
+}
+
+// Bell: turns message and friend-request notifications on or off.
+const BELL_TEXT = {
+  on: { icon: 'notifications_active', label: 'Notifications on. Click to turn off.' },
+  off: { icon: 'notifications_off', label: 'Turn on notifications' },
+  blocked: { icon: 'notifications_off', label: 'Notifications are blocked. Allow them for this site in your browser settings.' },
+  unsupported: { icon: 'notifications_off', label: 'This browser does not support notifications' }
+};
+
+let stopBellUpdates = null;
+
+function setupBell(bell) {
+  if (!bell) return;
+
+  const paint = (state) => {
+    const text = BELL_TEXT[state];
+    bell.querySelector('.material-symbols-outlined').textContent = text.icon;
+    bell.setAttribute('aria-label', text.label);
+    bell.title = text.label;
+    bell.setAttribute('aria-pressed', String(state === 'on'));
+    bell.classList.toggle('is-on', state === 'on');
+    bell.disabled = state === 'unsupported';
+    bell.setAttribute('aria-disabled', String(state === 'blocked'));
+  };
+
+  paint(notificationState());
+  if (stopBellUpdates) stopBellUpdates();
+  stopBellUpdates = onNotificationStateChange(paint);
+
+  bell.addEventListener('click', async () => {
+    if (notificationState() === 'blocked') return;
+    bell.classList.add('is-busy');
+    await toggleNotifications();
+    bell.classList.remove('is-busy');
+  });
 }

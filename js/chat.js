@@ -4,6 +4,7 @@
 // Open a chat directly with chat.html?id=<friend's user id>.
 import { supabase } from './supabase.js';
 import { mountAppShell } from './app-shell.js';
+import { alertUser } from './notify.js';
 
 const friendList = document.getElementById('friend-list');
 const search = document.getElementById('friend-search');
@@ -27,6 +28,14 @@ const lastMessage = new Map();   // friendId → newest message
 const unread = new Set();        // friendIds with new messages you haven't opened
 const seenIds = new Set();       // message ids already shown (dedupe realtime vs. insert)
 let loadingConversation = null;
+
+// Typing dots: each user listens on their own "typing-<id>" broadcast channel;
+// while you type, the app broadcasts on your friend's channel. Nothing is stored in the database.
+const typingFrom = new Map();    // friendId → timer that hides their dots
+let outbox = null;               // broadcast channel of the friend whose chat is open
+let lastTypingSent = 0;
+const TYPING_SEND_EVERY = 2000;
+const TYPING_SHOW_FOR = 5000;
 
 // ---------- emoji picker (kept from the T14 layout) ----------
 const toolbar = document.createElement('div');
@@ -173,7 +182,9 @@ function renderFriends() {
     const info = el('span', 'chat-person');
     const name = el('strong', null, displayName(friend));
     const last = lastMessage.get(friend.id);
-    const preview = el('p', null, last ? `${last.sender_id === me.id ? 'You: ' : ''}${last.content}` : 'Start a conversation');
+    const preview = typingFrom.has(friend.id)
+      ? el('p', 'chat-preview-typing', 'typing…')
+      : el('p', null, last ? `${last.sender_id === me.id ? 'You: ' : ''}${last.content}` : 'Start a conversation');
     info.append(name, preview);
     button.append(avatar, info);
 
@@ -216,11 +227,88 @@ function renderMessages() {
     return;
   }
   messagesEl.replaceChildren(...chat.map(bubbleFor));
+  showTypingBubble();
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
+// ---------- typing dots ----------
+function showTypingBubble() {
+  const existing = messagesEl.querySelector('.chat-typing');
+  const isTyping = selected && typingFrom.has(selected.id);
+  if (!isTyping) {
+    existing?.remove();
+    return;
+  }
+  if (existing) {
+    messagesEl.append(existing); // keep it last
+    return;
+  }
+  const nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 120;
+  const bubble = el('div', 'chat-bubble chat-typing');
+  bubble.setAttribute('aria-label', `${displayName(selected)} is typing`);
+  bubble.append(el('span', 'chat-typing-dot'), el('span', 'chat-typing-dot'), el('span', 'chat-typing-dot'));
+  if (messagesEl.querySelector('.chat-empty')) messagesEl.replaceChildren();
+  messagesEl.append(bubble);
+  if (nearBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function setFriendTyping(friendId, isTyping) {
+  clearTimeout(typingFrom.get(friendId));
+  if (isTyping) {
+    typingFrom.set(friendId, setTimeout(() => setFriendTyping(friendId, false), TYPING_SHOW_FOR));
+  } else {
+    typingFrom.delete(friendId);
+  }
+  if (selected?.id === friendId) {
+    showTypingBubble();
+    const chat = conversations.get(friendId);
+    if (!isTyping && chat && !chat.length) renderMessages();
+  }
+  renderFriends();
+}
+
+function onTypingSignal({ payload }) {
+  const from = payload?.from;
+  if (!from || !friends.some((f) => f.id === from)) return; // only friends
+  setFriendTyping(from, Boolean(payload.typing));
+}
+
+function openOutbox(friendId) {
+  closeOutbox();
+  outbox = supabase.channel(`typing-${friendId}`, { config: { broadcast: { self: false } } });
+  outbox.subscribe();
+}
+
+function closeOutbox() {
+  if (!outbox) return;
+  sendTyping(false);
+  supabase.removeChannel(outbox);
+  outbox = null;
+}
+
+function sendTyping(isTyping) {
+  if (!outbox || !me) return;
+  if (isTyping) {
+    const now = Date.now();
+    if (now - lastTypingSent < TYPING_SEND_EVERY) return;
+    lastTypingSent = now;
+  } else {
+    if (!lastTypingSent) return;
+    lastTypingSent = 0;
+  }
+  outbox.send({ type: 'broadcast', event: 'typing', payload: { from: me.id, typing: isTyping } });
+}
+
+input.addEventListener('input', () => sendTyping(input.value.trim().length > 0));
+input.addEventListener('blur', () => sendTyping(false));
+window.addEventListener('pagehide', () => sendTyping(false));
+
 function appendMessage(msg) {
   const friendId = otherId(msg);
+  if (msg.sender_id !== me.id && typingFrom.has(friendId)) {
+    clearTimeout(typingFrom.get(friendId));
+    typingFrom.delete(friendId);
+  }
   const chat = conversations.get(friendId);
   if (chat) chat.push(msg);
   const prev = lastMessage.get(friendId);
@@ -230,6 +318,7 @@ function appendMessage(msg) {
     const nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 120;
     if (chat.length === 1) messagesEl.replaceChildren();
     messagesEl.append(bubbleFor(msg));
+    showTypingBubble();
     if (nearBottom || msg.sender_id === me.id) messagesEl.scrollTop = messagesEl.scrollHeight;
   } else if (msg.sender_id !== me.id) {
     unread.add(friendId);
@@ -270,6 +359,7 @@ async function openChat(friend, { focus = true } = {}) {
   fillAvatar(headerAvatar, friend);
   layout.classList.add('conversation-open');
   history.replaceState(null, '', `?id=${encodeURIComponent(friend.id)}`);
+  openOutbox(friend.id);
 
   updateControls();
   renderFriends();
@@ -300,6 +390,7 @@ async function openChat(friend, { focus = true } = {}) {
 }
 
 function closeChat() {
+  closeOutbox();
   selected = null;
   layout.classList.remove('conversation-open');
   nameEl.textContent = 'Select a friend';
@@ -323,6 +414,7 @@ messageForm.addEventListener('submit', async (event) => {
   const friend = selected;
   const temp = { id: `temp-${Date.now()}`, sender_id: me.id, receiver_id: friend.id, content, created_at: new Date().toISOString(), pending: true };
   input.value = '';
+  sendTyping(false);
   sendError.hidden = true;
   toggleEmoji(false);
   appendMessage(temp);
@@ -464,9 +556,25 @@ function onNewMessage(payload) {
     return;
   }
   appendMessage(msg);
+
+  // Alert when the message isn't in front of you: tab hidden, or a different chat is open.
+  if (msg.sender_id !== me.id && (document.hidden || selected?.id !== friendId)) {
+    const friend = friends.find((f) => f.id === friendId);
+    alertUser({
+      title: `New message from ${displayName(friend)}`,
+      body: msg.content,
+      url: `chat.html?id=${encodeURIComponent(friendId)}`,
+      tag: `msg-${friendId}`,
+    });
+  }
 }
 
 function listen() {
+  supabase
+    .channel(`typing-${me.id}`, { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'typing' }, onTypingSignal)
+    .subscribe();
+
   const messages = { event: 'INSERT', schema: 'public', table: 'messages' };
   const requests = { event: '*', schema: 'public', table: 'friend_requests' };
   supabase

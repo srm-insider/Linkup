@@ -4,6 +4,7 @@
 import { supabase } from './supabase.js';
 import { requireAuth } from './guard.js';
 import { initNavbar } from '../components/navbar.js';
+import { watchIncoming } from './notify.js';
 
 const pendingKey = (userId) => `linkup:pending:${userId}`;
 
@@ -33,6 +34,9 @@ export async function mountAppShell(activePage) {
       try { sessionStorage.setItem(pendingKey(auth.user.id), String(pending)); } catch { /* ignore */ }
       if (pending !== cachedPending) initNavbar({ activePage, profile, pendingRequests: pending });
     });
+
+  // Alerts for new messages and requests (the chat page alerts for messages itself).
+  watchIncoming(auth.user.id, { messages: activePage !== 'chat' });
 
   return auth;
 }
