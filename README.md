@@ -4,6 +4,8 @@ Linkup is a real-time chat app, like a mini social app for college students. You
 
 Built by the SRM Insider recruits team, December 2026.
 
+**Live site:** https://linkup-teal-delta.vercel.app
+
 ## Features
 
 1. **Sign up or log in** with email and password, or with Google.
@@ -20,7 +22,7 @@ Pages you need to be logged in for send logged-out visitors to the login page. N
 - **Frontend:** plain HTML, CSS and JavaScript (no frameworks or build step)
 - **UI design:** Google Stitch
 - **Backend:** [Supabase](https://supabase.com) for auth, the Postgres database, photo storage and Realtime messages
-- **Hosting:** GitHub Pages or Vercel
+- **Hosting:** [Vercel](https://linkup-teal-delta.vercel.app) (static site, no build step)
 
 ## Run it locally
 
