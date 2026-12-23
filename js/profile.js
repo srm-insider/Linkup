@@ -3,10 +3,11 @@ import { supabase } from './supabase.js';
 import { requireAuth, cacheOwnProfile } from './guard.js';
 import { initNavbar } from '../components/navbar.js';
 import { watchIncoming } from './notify.js';
+import { initialsAvatarUrl } from './avatar.js';
+import { readCache, writeCache } from './cache.js';
 
 // No photo yet: show the person's own initials instead of a generic "US".
-const defaultAvatar = name =>
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'User')}&background=FF5C5C&color=fff`;
+const defaultAvatar = name => initialsAvatarUrl(name || 'User');
 
 const HOBBIES = [
   'Coding', 'Gaming', 'Music', 'Movies', 'Anime',
@@ -84,6 +85,15 @@ async function loadProfile() {
     const profileId = requestedId || auth.user.id;
     isOwnProfile = profileId === auth.user.id;
 
+    // Show the profile as it looked last time while the fresh copy loads.
+    const saved = readCache(auth.user.id, `profile:${profileId}`);
+    if (saved) {
+      currentProfile = saved;
+      displayProfile(saved);
+      setLoading(false);
+      elements.editButton.hidden = !isOwnProfile;
+    }
+
     const { data: profile, error } = await supabase
       .from('profiles')
       .select(
@@ -106,6 +116,7 @@ async function loadProfile() {
     currentProfile = profile;
     displayProfile(profile);
     setLoading(false);
+    writeCache(auth.user.id, `profile:${profileId}`, profile);
     elements.editButton.hidden = !isOwnProfile;
 
     buildHobbyOptions();

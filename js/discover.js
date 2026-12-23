@@ -4,6 +4,7 @@
 // Add friend → Pending (you sent) / Respond (they sent) / Message (friends).
 import { supabase } from './supabase.js';
 import { mountAppShell } from './app-shell.js';
+import { readCache, writeCache } from './cache.js';
 
 const COLORS = ['yellow', 'blue', 'mint', 'coral', 'lavender'];
 
@@ -144,6 +145,8 @@ function cardFor(person) {
   const photo = safeImageUrl(person.avatar_url);
   if (photo) {
     const img = el('img');
+    img.referrerPolicy = 'no-referrer'; // Google photos refuse many hotlinked requests otherwise
+    img.decoding = 'async';
     img.src = photo;
     img.alt = '';
     img.loading = 'lazy';
@@ -244,8 +247,9 @@ async function loadRequests() {
   data.forEach((r) => requests.set(r.sender_id === me.id ? r.receiver_id : r.sender_id, r));
 }
 
-async function load() {
-  showState('loading');
+// quiet: the page is already showing saved data, so refresh without the skeleton or error screen.
+async function load({ quiet = false } = {}) {
+  if (!quiet) showState('loading');
   try {
     const [mine, others] = await Promise.all([
       supabase.from('profiles').select('hobbies').eq('id', me.id).maybeSingle(),
@@ -268,10 +272,24 @@ async function load() {
 
     showState('ready');
     render();
+    writeCache(me.id, 'discover', { myHobbies: [...myHobbies], people, requests: [...requests.entries()] });
   } catch (err) {
     console.error('[discover] load failed:', err.message || err);
-    showState('error');
+    if (!quiet) showState('error');
   }
+}
+
+// Show what this page showed last time, straight away. Returns true if there was anything.
+function showSaved() {
+  const saved = readCache(me.id, 'discover');
+  if (!saved?.people) return false;
+  myHobbies = new Set(saved.myHobbies || []);
+  people = saved.people;
+  requests.clear();
+  (saved.requests || []).forEach(([id, r]) => requests.set(id, r));
+  showState('ready');
+  render();
+  return true;
 }
 
 async function addFriend(button) {
@@ -374,6 +392,7 @@ els.retry.addEventListener('click', load);
   const auth = await mountAppShell('discover');
   if (!auth) return; // guard.js is redirecting
   me = auth.user;
-  await load();
+  const hadSaved = showSaved();
+  await load({ quiet: hadSaved });
   listenForChanges();
 })();

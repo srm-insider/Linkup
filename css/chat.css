@@ -646,3 +646,208 @@
         opacity: 0.6;
     }
 }
+
+/* ---------- Group chats ---------- */
+
+.chat-new-group {
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 12px;
+    font-size: 13px;
+    box-shadow: var(--linkup-shadow-sm);
+}
+
+.chat-new-group .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.chat-avatar--group {
+    background: var(--chat-lavender);
+}
+
+.chat-avatar--group .material-symbols-outlined {
+    font-size: 22px;
+}
+
+.chat-bubble .chat-sender {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--chat-blue);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.chat-header-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.chat-header-actions:empty {
+    display: none;
+}
+
+.chat-header-actions .btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 13px;
+    box-shadow: var(--linkup-shadow-sm);
+}
+
+.chat-header-actions .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.chat-leave.is-armed {
+    background: var(--linkup-error);
+    color: var(--linkup-surface);
+}
+
+.chat-new-group:focus-visible,
+.chat-header-actions .btn:focus-visible,
+.group-dialog .btn:focus-visible {
+    outline: 3px solid var(--chat-blue);
+    outline-offset: 2px;
+}
+
+/* New group / add people dialog */
+
+.group-dialog {
+    width: min(100% - 32px, 440px);
+    max-height: min(100dvh - 48px, 640px);
+    padding: 0;
+    border: 2px solid var(--linkup-outline);
+    border-radius: var(--linkup-radius-lg);
+    box-shadow: var(--linkup-shadow-lg);
+    background: var(--linkup-surface);
+    color: var(--linkup-ink);
+}
+
+.group-dialog::backdrop {
+    background: rgb(17 17 17 / 0.45);
+}
+
+.group-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--linkup-space-md);
+    max-height: inherit;
+    padding: var(--linkup-space-lg);
+}
+
+.group-dialog h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+}
+
+.group-dialog-name {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.group-dialog-name[hidden] {
+    display: none;
+}
+
+.group-dialog-people {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.group-dialog-people legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-weight: 600;
+}
+
+.group-pick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.group-pick {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 6px 10px;
+    border: 1.5px solid var(--linkup-outline);
+    border-radius: var(--linkup-radius-md);
+    cursor: pointer;
+    transition: background-color 150ms ease-out;
+}
+
+.group-pick:hover {
+    background: var(--linkup-surface-container);
+}
+
+.group-pick:has(input:checked) {
+    background: var(--linkup-yellow);
+}
+
+.group-pick:has(input:focus-visible) {
+    outline: 3px solid var(--chat-blue);
+    outline-offset: 2px;
+}
+
+.group-pick input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--linkup-ink);
+}
+
+.group-pick .chat-avatar {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+}
+
+.group-pick-name {
+    font-weight: 600;
+}
+
+.group-dialog-error {
+    margin: 0;
+    color: var(--linkup-error);
+    font-weight: 600;
+}
+
+.group-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--linkup-space-sm);
+}
+
+.group-dialog-actions .btn {
+    min-height: 44px;
+}
+
+.group-dialog-actions .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: var(--linkup-shadow-sm);
+}
+
+.group-dialog-actions .btn[aria-busy="true"] {
+    cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .group-pick {
+        transition: none;
+    }
+}

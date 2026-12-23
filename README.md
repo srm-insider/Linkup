@@ -12,8 +12,11 @@ Built by the SRM Insider recruits team, December 2026.
 2. **Onboarding** (first login only): 4 quick steps to add your photo, username, hobbies, favourite movie and song, and a short bio.
 3. **Discover**: browse real users, sorted by how many hobbies you share. Search by name or hobby, filter by interest, and send a friend request from each card.
 4. **Friend requests**: accept or decline requests you receive, and cancel the ones you sent. Both people see changes live, without refreshing.
-5. **Chat**: message your friends in real time. New messages appear in under a second, and your history is saved.
-6. **Profile**: view anyone's profile and edit your own, including your photo.
+5. **Chat**: message your friends in real time. New messages appear in under a second, and your history is saved. You see three dots while your friend is typing.
+6. **Group chats**: make a group with 2 or more friends, add more people later, or leave. Only members can see a group. (Needs `database/group-chat.sql`.)
+7. **Notifications**: turn on the bell for browser notifications about new messages and friend requests. While you're on another Linkup page, a small pop-up shows them instead.
+8. **Profile**: view anyone's profile and edit your own, including your photo.
+9. **Fast reloads**: each page shows what it showed last time straight away, then updates from the server.
 
 ## Tech stack
 
@@ -25,6 +28,9 @@ Built by the SRM Insider recruits team, December 2026.
 | Database | Supabase Postgres, protected by Row Level Security |
 | Live updates | Supabase Realtime (Postgres changes over a WebSocket) |
 | Photos | Supabase Storage, `avatars` bucket |
+| Typing dots | Supabase Realtime broadcast (nothing stored) |
+| Notifications | Web Notifications API through a small service worker (`sw.js`) |
+| Icons | Material Symbols (only the icons we use), Google Fonts (Inter, Space Grotesk) |
 | Hosting | Vercel, serving the files as a static site |
 
 ## Architecture
@@ -220,6 +226,7 @@ Always use a server: Supabase login does not work from a `file://` page.
 The app already points at the team's Supabase project. `js/supabase.js` holds the public anon key, which is safe to share because Row Level Security protects the data. To set up a new project:
 
 1. In **SQL Editor**, run `database/schema.sql`. It creates the tables, the sign-up trigger, the security rules, Realtime and the `avatars` bucket.
+   Then run `database/group-chat.sql` for group chats (tables, security rules and the `create_group` / `add_group_members` functions). Until it has been run, the app simply hides group chats.
 2. In **Authentication → Providers**, enable **Email** and **Google**.
 3. In **Authentication → URL Configuration**:
    - set **Site URL** to the live site, `https://linkup-teal-delta.vercel.app`
@@ -243,6 +250,9 @@ npx vercel --prod
 ```
 Linkup/
 ├── index.html            # Landing page
+├── sw.js                 # Service worker: shows notifications (needed on Android)
+├── favicon.svg, icons/   # Tab icon and phone home-screen icons
+├── manifest.webmanifest  # App name and icons for "Add to Home Screen"
 ├── pages/
 │   ├── auth.html         # Sign up / log in (email + Google)
 │   ├── onboarding.html   # 4-step profile setup
@@ -258,12 +268,15 @@ Linkup/
 │   ├── supabase.js       # Shared Supabase client
 │   ├── guard.js          # Login check and redirects
 │   ├── app-shell.js      # Guard + navbar for Discover and Chat
+│   ├── notify.js         # Notifications, pop-ups, unread count in the tab title
+│   ├── cache.js          # Saves each page's last data for instant reloads
 │   └── <page>.js         # One file per page
 ├── components/
 │   ├── navbar.js / .css  # Top bar and mobile tab bar
 │   └── footer.js         # Shared footer
 └── database/
-    └── schema.sql        # Tables, trigger, security rules, Realtime, storage
+    ├── schema.sql        # Tables, trigger, security rules, Realtime, storage
+    └── group-chat.sql    # Group chat tables, rules and functions
 ```
 
 ## Contributing

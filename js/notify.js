@@ -3,6 +3,8 @@
 // - While Linkup is open on another page: a small pop-up at the bottom of the screen.
 // - The tab title shows how many alerts arrived while the tab was hidden, e.g. "(2) Linkup".
 // Alerts need Linkup open in at least one tab; closed-browser push would need a server (see README).
+// iPhone/iPad Safari has no notifications in a normal tab (only for Home Screen web apps with push),
+// so there the bell shows as unavailable and the in-page pop-ups still work.
 import { supabase } from './supabase.js';
 
 const PREF_KEY = 'linkup:notifications';
@@ -10,6 +12,40 @@ let watching = false;
 let hiddenCount = 0;
 const baseTitle = document.title;
 const listeners = new Set();
+
+// Android Chrome only allows notifications through a service worker, so register one.
+// Desktop browsers can use either; the worker also lets a tapped notification open the right chat.
+let workerReady = null;
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  workerReady = navigator.serviceWorker
+    .register(new URL('../sw.js', import.meta.url), { scope: new URL('../', import.meta.url).pathname })
+    .then(() => navigator.serviceWorker.ready)
+    .catch((error) => {
+      console.warn('[notify] service worker not available:', error.message);
+      return null;
+    });
+}
+
+async function showSystemNotification(title, { body, tag, url }) {
+  const registration = workerReady ? await workerReady : null;
+  if (registration?.showNotification) {
+    await registration.showNotification(title, {
+      body,
+      tag,
+      data: { url },
+      renotify: Boolean(tag),
+      icon: new URL('../icons/icon-192.png', import.meta.url).href,
+    });
+    return;
+  }
+  // Older desktop browsers without service workers.
+  const n = new Notification(title, { body, tag, icon: new URL('../icons/icon-192.png', import.meta.url).href });
+  n.addEventListener('click', () => {
+    window.focus();
+    if (url && !location.href.endsWith(url)) location.href = url;
+    n.close();
+  });
+}
 
 export function notificationsSupported() {
   return 'Notification' in window;
@@ -93,12 +129,12 @@ export function alertUser({ title, body, url, tag }) {
     hiddenCount += 1;
     document.title = `(${hiddenCount}) ${baseTitle}`;
     if (notificationState() === 'on') {
-      const n = new Notification(title, { body: preview, tag });
-      n.addEventListener('click', () => {
-        window.focus();
-        if (url && !location.href.endsWith(url)) location.href = url;
-        n.close();
-      });
+      showSystemNotification(title, { body: preview, tag, url: new URL(url, location.href).href })
+        .catch((error) => {
+          // Never lose the alert: fall back to the in-page pop-up.
+          console.warn('[notify] could not show notification:', error.message);
+          showToast({ title, body: preview, url });
+        });
     }
     return;
   }
@@ -143,4 +179,25 @@ export function watchIncoming(userId, { messages = true, requests = true } = {})
     });
   }
   channel.subscribe();
+
+  // Group messages (only after database/group-chat.sql has been run). Separate channel so a
+  // missing table can't stop the alerts above. The database rules only send your groups' messages.
+  if (messages) {
+    supabase
+      .channel(`group-alerts-${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_messages' }, async ({ new: msg }) => {
+        if (!msg || msg.sender_id === userId) return;
+        const [name, group] = await Promise.all([
+          nameOf(msg.sender_id),
+          supabase.from('groups').select('name').eq('id', msg.group_id).maybeSingle(),
+        ]);
+        alertUser({
+          title: `${name} in ${group.data?.name || 'your group'}`,
+          body: msg.content,
+          url: pagesUrl(`chat.html?group=${encodeURIComponent(msg.group_id)}`),
+          tag: `group-${msg.group_id}`,
+        });
+      })
+      .subscribe();
+  }
 }

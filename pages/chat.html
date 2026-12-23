@@ -5,6 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Messages — Linkup</title>
+  <!-- Tab icon, phone home-screen icon and app info -->
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#ff5c5c">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +21,16 @@
 
   <link rel="preconnect" href="https://pocioexxbcdiivcgzogr.supabase.co" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm">
+  <!-- Fetch every script this page needs at once instead of one after another -->
+  <link rel="modulepreload" href="../js/chat.js">
+  <link rel="modulepreload" href="../js/app-shell.js">
+  <link rel="modulepreload" href="../js/supabase.js">
+  <link rel="modulepreload" href="../js/guard.js">
+  <link rel="modulepreload" href="../js/cache.js">
+  <link rel="modulepreload" href="../components/navbar.js">
+  <link rel="modulepreload" href="../js/auth.js">
+  <link rel="modulepreload" href="../js/avatar.js">
+  <link rel="modulepreload" href="../js/notify.js">
   <link rel="stylesheet" href="../css/global.css">
   <link rel="stylesheet" href="../components/navbar.css" data-linkup-navbar-css>
   <link rel="stylesheet" href="../css/chat.css">
@@ -41,25 +57,25 @@
 
     <div class="card chat-layout" id="chat-layout">
 
-      <aside class="chat-sidebar" aria-label="Friends">
+      <aside class="chat-sidebar" aria-label="Chats">
 
         <div class="chat-sidebar-heading">
-          <h2>Friends</h2>
+          <h2>Chats</h2>
         </div>
 
         <label class="chat-visually-hidden" for="friend-search">
-          Search friends
+          Search chats
         </label>
 
         <input class="input"
                id="friend-search"
                type="search"
-               placeholder="Search friends…"
+               placeholder="Search chats…"
                autocomplete="off">
 
         <div id="friend-list"
              class="chat-friend-list"
-             aria-label="Friends">
+             aria-label="Chats">
 
           <p class="chat-empty">No conversations to display.</p>
 
@@ -81,7 +97,7 @@
                aria-hidden="true">?</div>
 
           <div class="chat-person">
-            <h2 id="friend-name">Select a friend</h2>
+            <h2 id="friend-name">Select a chat</h2>
             <p id="friend-username">Start a conversation</p>
           </div>
 

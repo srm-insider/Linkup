@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { clearAllCaches } from './cache.js';
 
 // Resolve redirect targets relative to this file so routes work on both root hosting (Vercel/Live Server)
 // and subpath hosting (e.g. GitHub Pages /Linkup/).
@@ -43,7 +44,10 @@ function clearProfileCache() {
 }
 
 supabase.auth.onAuthStateChange((event) => {
-  if (event === 'SIGNED_OUT') clearProfileCache();
+  if (event === 'SIGNED_OUT') {
+    clearProfileCache();
+    clearAllCaches();
+  }
 });
 
 async function fetchOwnProfile(userId) {

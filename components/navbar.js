@@ -6,6 +6,7 @@
  */
 
 import { logout } from '../js/auth.js';
+import { initialsAvatarUrl } from '../js/avatar.js';
 import { notificationState, toggleNotifications, onNotificationStateChange } from '../js/notify.js';
 
 // Load navbar CSS automatically
@@ -117,9 +118,10 @@ export function renderNavbar({
 
         <a href="../pages/profile.html" class="navbar-user">
           <img
-            src=""
             alt=""
             class="navbar-avatar"
+            referrerpolicy="no-referrer"
+            decoding="async"
           >
 
           <span class="navbar-username"></span>
@@ -168,8 +170,7 @@ export function initNavbar(options = {}) {
   const profileUsername = String(profile.username || 'user');
 
   // No photo yet: show the user's own initials instead of a generic "US".
-  const defaultAvatar =
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=random`;
+  const defaultAvatar = initialsAvatarUrl(fullName);
 
   let avatarUrl = defaultAvatar;
 
@@ -186,6 +187,8 @@ export function initNavbar(options = {}) {
   }
 
   if (avatar) {
+    // Google photos can refuse to load (rate limits); fall back to initials.
+    avatar.addEventListener('error', () => { avatar.src = defaultAvatar; }, { once: true });
     avatar.src = avatarUrl;
     avatar.alt = fullName;
   }
@@ -208,7 +211,7 @@ const BELL_TEXT = {
   on: { icon: 'notifications_active', label: 'Notifications on. Click to turn off.' },
   off: { icon: 'notifications_off', label: 'Turn on notifications' },
   blocked: { icon: 'notifications_off', label: 'Notifications are blocked. Allow them for this site in your browser settings.' },
-  unsupported: { icon: 'notifications_off', label: 'This browser does not support notifications' }
+  unsupported: { icon: 'notifications_off', label: 'This browser can\'t show notifications. You\'ll still see pop-ups while Linkup is open.' }
 };
 
 let stopBellUpdates = null;

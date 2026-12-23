@@ -92,6 +92,7 @@ function fillAvatar(container, src, name) {
   container.replaceChildren();
   if (src) {
     const img = document.createElement('img');
+    img.referrerPolicy = 'no-referrer';
     img.src = src;
     img.alt = '';
     container.appendChild(img);

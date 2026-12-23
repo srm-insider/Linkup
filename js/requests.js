@@ -8,6 +8,7 @@ import { supabase } from './supabase.js';
 import { requireAuth } from './guard.js';
 import { initNavbar } from '../components/navbar.js';
 import { watchIncoming } from './notify.js';
+import { readCache, writeCache } from './cache.js';
 
 const els = {
   tabs: [...document.querySelectorAll('.requests-tab')],
@@ -52,6 +53,10 @@ async function init() {
   me = auth.profile || { id: auth.user.id };
   initNavbar({ activePage: 'requests', profile: me, pendingRequests: Number(sessionStorage.getItem(`linkup:pending:${me.id}`)) || 0 });
 
+  // Show last time's requests instantly, then refresh.
+  const saved = readCache(me.id, 'requests');
+  if (saved?.rows) applyRows(saved.rows);
+
   await load();
   listenForChanges();
   watchIncoming(me.id, { requests: false }); // this page already shows new requests live
@@ -73,17 +78,9 @@ async function load() {
 
     if (error) throw error;
 
-    rows.forEach((r) => {
-      [r.sender, r.receiver].forEach((p) => { if (p?.id) profilesById.set(p.id, p); });
-    });
-
-    received = rows.filter((r) => r.receiver_id === me.id);
-    sent = rows.filter((r) => r.sender_id === me.id);
-
+    applyRows(rows);
+    writeCache(me.id, 'requests', { rows });
     await loadProfiles(rows.map((r) => (r.sender_id === me.id ? r.receiver_id : r.sender_id)));
-
-    els.error.hidden = true;
-    render();
   } catch (error) {
     console.error('[requests] Failed to load:', error);
     els.loading.hidden = true;
@@ -91,6 +88,16 @@ async function load() {
     els.error.hidden = false;
     renderNavbar();
   }
+}
+
+function applyRows(rows) {
+  rows.forEach((r) => {
+    [r.sender, r.receiver].forEach((p) => { if (p?.id) profilesById.set(p.id, p); });
+  });
+  received = rows.filter((r) => r.receiver_id === me.id);
+  sent = rows.filter((r) => r.sender_id === me.id);
+  els.error.hidden = true;
+  render();
 }
 
 // Fetch names and photos for anyone we have not loaded yet.
@@ -212,6 +219,8 @@ function avatar(person) {
   if (url) {
     const img = document.createElement('img');
     img.className = 'request-avatar';
+    img.referrerPolicy = 'no-referrer';
+    img.decoding = 'async';
     img.src = url;
     img.alt = '';
     img.loading = 'lazy';
