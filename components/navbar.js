@@ -122,8 +122,9 @@ export function initNavbar(options = {}) {
   const fullName = String(profile.full_name || 'User');
   const profileUsername = String(profile.username || 'user');
 
+  // No photo yet: show the user's own initials instead of a generic "US".
   const defaultAvatar =
-    'https://ui-avatars.com/api/?name=User&background=random';
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=random`;
 
   let avatarUrl = defaultAvatar;
 
