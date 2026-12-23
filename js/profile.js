@@ -3,8 +3,9 @@ import { supabase } from './supabase.js';
 import { requireAuth } from './guard.js';
 import { initNavbar } from '../components/navbar.js';
 
-const DEFAULT_AVATAR =
-  'https://ui-avatars.com/api/?name=User&background=FF5C5C&color=fff';
+// No photo yet: show the person's own initials instead of a generic "US".
+const defaultAvatar = name =>
+  `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'User')}&background=FF5C5C&color=fff`;
 
 const HOBBIES = [
   'Coding', 'Gaming', 'Music', 'Movies', 'Anime',
@@ -115,10 +116,10 @@ function displayProfile(profile) {
   elements.username.textContent = `@${profile.username || 'user'}`;
   elements.bio.textContent = profile.bio || 'No bio added yet.';
 
-  elements.avatar.src = profile.avatar_url || DEFAULT_AVATAR;
+  elements.avatar.src = profile.avatar_url || defaultAvatar(profile.full_name);
   elements.avatar.onerror = () => {
     elements.avatar.onerror = null;
-    elements.avatar.src = DEFAULT_AVATAR;
+    elements.avatar.src = defaultAvatar(profile.full_name);
   };
 
   elements.movie.textContent = profile.fav_movie || 'Not added yet';
