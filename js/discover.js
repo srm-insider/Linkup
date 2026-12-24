@@ -5,6 +5,7 @@
 import { supabase } from './supabase.js';
 import { mountAppShell } from './app-shell.js';
 import { readCache, writeCache } from './cache.js';
+import { getFriendStatus, applyPresenceDot, onPresenceChange } from './presence.js';
 
 const COLORS = ['yellow', 'blue', 'mint', 'coral', 'lavender'];
 
@@ -68,6 +69,21 @@ function icon(name) {
 function announce(message) {
   els.status.textContent = '';
   requestAnimationFrame(() => { els.status.textContent = message; });
+}
+
+function acceptedFriendIds() {
+  const ids = new Set();
+  requests.forEach((r, personId) => {
+    if (r.status === 'accepted') ids.add(personId);
+  });
+  return ids;
+}
+
+function updatePresenceIndicators() {
+  const accepted = acceptedFriendIds();
+  els.grid.querySelectorAll('[data-presence-id]').forEach((dot) => {
+    applyPresenceDot(dot, getFriendStatus(dot.dataset.presenceId, accepted));
+  });
 }
 
 function relationFor(personId) {
@@ -157,6 +173,13 @@ function cardFor(person) {
   }
   avatar.setAttribute('aria-hidden', 'true');
 
+  const avatarWrap = el('div', 'user-card__avatar-wrap');
+  const presenceDot = el('span', 'presence-dot presence-dot--lg');
+  presenceDot.dataset.presenceId = person.id;
+  presenceDot.setAttribute('role', 'img');
+  applyPresenceDot(presenceDot, getFriendStatus(person.id, acceptedFriendIds()));
+  avatarWrap.append(avatar, presenceDot);
+
   const who = el('div');
   const nameLink = el('a', 'user-card__name-link');
   nameLink.href = `profile.html?id=${encodeURIComponent(person.id)}`;
@@ -164,7 +187,7 @@ function cardFor(person) {
   who.append(nameLink);
   if (person.username) who.append(el('p', 'user-card__handle', `@${person.username}`));
 
-  body.append(avatar, who);
+  body.append(avatarWrap, who);
   if (person.bio) body.append(el('p', 'user-card__bio', person.bio));
 
   const tags = el('div', 'tags');
@@ -234,6 +257,8 @@ function updateCard(personId) {
   const person = people.find((p) => p.id === personId);
   if (!card || !person) return;
   card.querySelector('.user-card__footer').replaceChildren(actionFor(person));
+  const dot = card.querySelector('[data-presence-id]');
+  applyPresenceDot(dot, getFriendStatus(personId, acceptedFriendIds()));
 }
 
 // ---------- data ----------
@@ -392,6 +417,7 @@ els.retry.addEventListener('click', load);
   const auth = await mountAppShell('discover');
   if (!auth) return; // guard.js is redirecting
   me = auth.user;
+  onPresenceChange(updatePresenceIndicators);
   const hadSaved = showSaved();
   await load({ quiet: hadSaved });
   listenForChanges();

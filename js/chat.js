@@ -7,6 +7,7 @@ import { supabase } from './supabase.js';
 import { mountAppShell } from './app-shell.js';
 import { alertUser } from './notify.js';
 import { readCache, writeCache } from './cache.js';
+import { getFriendStatus, applyPresenceDot, onPresenceChange } from './presence.js';
 
 const friendList = document.getElementById('friend-list');
 const search = document.getElementById('friend-search');
@@ -19,6 +20,7 @@ const statusChip = document.getElementById('chat-status');
 const nameEl = document.getElementById('friend-name');
 const usernameEl = document.getElementById('friend-username');
 const headerAvatar = document.getElementById('header-avatar');
+const headerPresence = document.getElementById('header-presence');
 const conversationHeader = document.querySelector('.chat-conversation-header');
 const sidebarHeading = document.querySelector('.chat-sidebar-heading');
 
@@ -211,6 +213,22 @@ function previewText(item) {
   return last.content;
 }
 
+function acceptedFriendIds() {
+  return new Set(friends.map((f) => f.id));
+}
+
+function updatePresenceIndicators() {
+  const accepted = acceptedFriendIds();
+  friendList.querySelectorAll('[data-presence-id]').forEach((dot) => {
+    applyPresenceDot(dot, getFriendStatus(dot.dataset.presenceId, accepted));
+  });
+  if (selected?.kind === 'friend') {
+    applyPresenceDot(headerPresence, getFriendStatus(selected.id, accepted));
+  } else {
+    applyPresenceDot(headerPresence, null);
+  }
+}
+
 function renderFriends() {
   friendList.removeAttribute('aria-busy');
   const query = search.value.trim().toLowerCase();
@@ -238,6 +256,7 @@ function renderFriends() {
     return;
   }
 
+  const accepted = acceptedFriendIds();
   friendList.replaceChildren(...filtered.map((item) => {
     const key = keyOf(item);
     const button = el('button', `chat-friend${item.kind === 'group' ? ' chat-friend--group' : ''}`);
@@ -250,12 +269,23 @@ function renderFriends() {
     avatar.setAttribute('aria-hidden', 'true');
     fillAvatar(avatar, item);
 
+    let avatarNode = avatar;
+    if (item.kind === 'friend') {
+      const wrap = el('span', 'chat-avatar-wrap');
+      const dot = el('span', 'presence-dot');
+      dot.dataset.presenceId = item.id;
+      dot.setAttribute('role', 'img');
+      applyPresenceDot(dot, getFriendStatus(item.id, accepted));
+      wrap.append(avatar, dot);
+      avatarNode = wrap;
+    }
+
     const info = el('span', 'chat-person');
     const name = el('strong', null, displayName(item));
     const typingNow = typingText(key);
     const preview = typingNow ? el('p', 'chat-preview-typing', typingNow) : el('p', null, previewText(item));
     info.append(name, preview);
-    button.append(avatar, info);
+    button.append(avatarNode, info);
 
     if (unread.has(key)) {
       const dot = el('span', 'chat-unread');
@@ -284,6 +314,486 @@ function bubbleFor(msg) {
   return bubble;
 }
 
+// ---------- icebreakers (local candidate-based engine) ----------
+const HOBBY_PROMPTS = {
+  coding: {
+    shared: [
+      { text: "What's a bug that stumped you for way too long and turned out to be ridiculously simple?", angle: 'story' },
+      { text: 'Tabs or spaces aside — what language or tool do you genuinely love working in?', angle: 'opinion' },
+      { text: "If you had a whole weekend with zero deadlines, what would you build just for fun?", angle: 'hypothetical' },
+    ],
+    friend: [
+      { text: "Working on any fun side projects lately, or mostly trying to survive coursework?", angle: 'story' },
+      { text: "What's one app or tool you'd wish someone already built for you?", angle: 'hypothetical' },
+    ],
+  },
+  gaming: {
+    shared: [
+      { text: "What's a game you've spent an unreasonable amount of time playing?", angle: 'story' },
+      { text: 'Which game do you think deserves way more recognition than it gets?', angle: 'opinion' },
+      { text: "If you could erase your memory and replay one game for the first time, which one?", angle: 'hypothetical' },
+    ],
+    friend: [
+      { text: "What game are you currently locked into — or still looking for your next obsession?", angle: 'recommendation' },
+      { text: 'Are you more of a story-mode marathon person or competitive late-night matches?', angle: 'playful' },
+    ],
+  },
+  music: {
+    shared: [
+      { text: "What's an artist you could listen to on repeat without getting tired of them?", angle: 'opinion' },
+      { text: 'If you had to make a 3-song soundtrack for campus life, what makes the cut?', angle: 'playful' },
+      { text: "What's the best song discovery you've stumbled across recently?", angle: 'recommendation' },
+    ],
+    friend: [
+      { text: "Are you a full-album listener or strictly a chaotic playlists person?", angle: 'playful' },
+      { text: "Any underrated artist you think more people should have on their radar?", angle: 'recommendation' },
+    ],
+  },
+  movies: {
+    shared: [
+      { text: "What's a movie ending that still lives rent-free in your head?", angle: 'story' },
+      { text: 'Hot take time: what popular movie did you just not get the hype for?', angle: 'opinion' },
+      { text: "If we picked a movie night theme right now, what genre are you voting for?", angle: 'playful' },
+    ],
+    friend: [
+      { text: "What's the last movie you watched that you immediately wanted to tell someone about?", angle: 'recommendation' },
+      { text: 'Comfort rewatch or something brand new every time?', angle: 'playful' },
+    ],
+  },
+  anime: {
+    shared: [
+      { text: "Which anime would you hand someone to convince them to watch anime?", angle: 'recommendation' },
+      { text: "What's an opening theme you literally refuse to skip?", angle: 'playful' },
+      { text: 'Which fictional anime world would you actually survive in?', angle: 'hypothetical' },
+    ],
+    friend: [
+      { text: "Are you watching anything good this season, or working through a backlog?", angle: 'story' },
+      { text: "One anime you'd recommend to someone who only watches casually?", angle: 'recommendation' },
+    ],
+  },
+  photography: {
+    shared: [
+      { text: "What's one photo you've taken that you're still secretly proud of?", angle: 'story' },
+      { text: 'Golden hour portraits, street shots, or candid chaos — what do you gravitate toward?', angle: 'opinion' },
+      { text: "If you could shoot anywhere in the world for one day, where are you heading?", angle: 'hypothetical' },
+    ],
+    friend: [
+      { text: 'Phone camera magic or do you carry a proper setup around?', angle: 'playful' },
+      { text: "What's a spot around town that always photographs well?", angle: 'recommendation' },
+    ],
+  },
+  reading: {
+    shared: [
+      { text: "What's a book you wish you could read again for the very first time?", angle: 'hypothetical' },
+      { text: 'Do you finish every book you start, or shamelessly drop the boring ones?', angle: 'playful' },
+      { text: "What's the last book that kept you up way past when you meant to sleep?", angle: 'story' },
+    ],
+    friend: [
+      { text: 'Anything on your nightstand right now that you’d vouch for?', angle: 'recommendation' },
+      { text: 'Fiction escape or rabbit-hole non-fiction?', angle: 'opinion' },
+    ],
+  },
+  travel: {
+    shared: [
+      { text: "What's one trip or place that completely exceeded your expectations?", angle: 'story' },
+      { text: 'Planned-to-the-minute itinerary or just land and figure it out?', angle: 'playful' },
+      { text: "If you got a surprise 3-day weekend and a free ticket, where are you flying?", angle: 'hypothetical' },
+    ],
+    friend: [
+      { text: "What's at the very top of your travel bucket list right now?", angle: 'opinion' },
+      { text: 'Mountains, beach, or chaotic big city energy?', angle: 'playful' },
+    ],
+  },
+  cooking: {
+    shared: [
+      { text: "What's your signature dish when you actually feel like flexing in the kitchen?", angle: 'story' },
+      { text: 'Follow the recipe closely or measure garlic with your heart?', angle: 'playful' },
+      { text: "What's a quick comfort meal you'd trust yourself to make at midnight?", angle: 'opinion' },
+    ],
+    friend: [
+      { text: "What's a dish you've nailed recently that surprised even you?", angle: 'story' },
+      { text: 'Sweet baking or savoury experiments — which side are you on?', angle: 'playful' },
+    ],
+  },
+  fitness: {
+    shared: [
+      { text: 'Morning workout crew or late-evening gym sessions?', angle: 'playful' },
+      { text: "What's one track that instantly adds 10% energy to a tough workout?", angle: 'recommendation' },
+      { text: "What's a fitness goal or PR you've been quietly chasing lately?", angle: 'story' },
+    ],
+    friend: [
+      { text: 'Cardio, lifting, or sports that disguise the cardio?', angle: 'playful' },
+      { text: 'Any favourite routine or warm-up you swear by?', angle: 'recommendation' },
+    ],
+  },
+  art: {
+    shared: [
+      { text: "What kind of art or medium do you lose track of time doing?", angle: 'story' },
+      { text: "Who's an artist or illustrator whose style you really admire?", angle: 'recommendation' },
+      { text: 'If you could steal any painting or piece for your room, what are you picking?', angle: 'hypothetical' },
+    ],
+    friend: [
+      { text: 'Sketchbook doodles, digital work, or something totally different?', angle: 'opinion' },
+      { text: "Do you create best when you have a plan or when you just start messing around?", angle: 'playful' },
+    ],
+  },
+  sports: {
+    shared: [
+      { text: "What's a match or game moment you still remember watching live?", angle: 'story' },
+      { text: 'Do you prefer playing whenever you can or dissecting the matches as a fan?', angle: 'opinion' },
+      { text: 'Which sport has the best atmosphere when the crowd is locked in?', angle: 'playful' },
+    ],
+    friend: [
+      { text: 'Which team or sport are you following most closely right now?', angle: 'opinion' },
+      { text: 'Pickup game for fun or full competitive mode?', angle: 'playful' },
+    ],
+  },
+  dance: {
+    shared: [
+      { text: "What's one song that makes it impossible to sit still?", angle: 'playful' },
+      { text: 'Choreographed routines or freestyling when the vibe hits?', angle: 'opinion' },
+      { text: 'Any performance or rehearsal memory that still makes you smile?', angle: 'story' },
+    ],
+    friend: [
+      { text: 'What dance style do you gravitate toward most right now?', angle: 'opinion' },
+      { text: "What's a track you think would be super fun to choreograph?", angle: 'recommendation' },
+    ],
+  },
+  writing: {
+    shared: [
+      { text: "What's a topic you could accidentally write 2,000 words about?", angle: 'playful' },
+      { text: 'Do you write better with total silence or a specific background playlist?', angle: 'opinion' },
+      { text: 'If you had to start a blog or newsletter tomorrow, what would it be about?', angle: 'hypothetical' },
+    ],
+    friend: [
+      { text: 'Stories, essays, journals, or chaotic late-night notes app drafts?', angle: 'playful' },
+      { text: "Who's a writer whose voice you really like?", angle: 'recommendation' },
+    ],
+  },
+  fashion: {
+    shared: [
+      { text: "What's the one outfit piece in your closet that always saves the day?", angle: 'story' },
+      { text: 'Thrift-store hunting or curating a tight minimal wardrobe?', angle: 'opinion' },
+      { text: "What's a trend you secretly hope makes a comeback (or disappears forever)?", angle: 'playful' },
+    ],
+    friend: [
+      { text: "Where do you usually pull style inspiration from?", angle: 'recommendation' },
+      { text: 'Comfort-first fits or dressed-up even for a coffee run?', angle: 'playful' },
+    ],
+  },
+};
+
+const GENERAL_ICEBREAKERS = [
+  { text: "What's a small thing that unexpectedly made your week better?", angle: 'story' },
+  { text: "What's a harmless opinion you'll defend way too seriously?", angle: 'opinion' },
+  { text: 'If you could instantly master one random skill overnight, what would it be?', angle: 'hypothetical' },
+  { text: "What's the best food spot around campus that more people should know about?", angle: 'recommendation' },
+  { text: 'Early bird pretending to be functional, or strictly a night-owl person?', angle: 'playful' },
+  { text: "What's a rabbit hole you accidentally fell down recently?", angle: 'story' },
+  { text: 'If you had a free afternoon with zero obligations, how would you actually spend it?', angle: 'hypothetical' },
+  { text: "What's a show, podcast, or video you've been recommending to everyone lately?", angle: 'recommendation' },
+  { text: 'Coffee, chai, or running on pure stubbornness?', angle: 'playful' },
+];
+
+// Per-conversation selection memory (in-memory only; no persistence or DB changes).
+// Keeps suggestions stable during re-renders, while allowing fresh sets on reopen/refresh.
+const icebreakerMemory = new Map(); // friendId → { signature, round, suggestions }
+
+function cleanText(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function cleanHobbies(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(cleanText).filter(Boolean);
+}
+
+function hashSeed(text) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function seededRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWith(list, rng) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function tokenSet(text) {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2),
+  );
+}
+
+function tooSimilar(a, b) {
+  const sa = tokenSet(a);
+  const sb = tokenSet(b);
+  if (!sa.size || !sb.size) return a.toLowerCase() === b.toLowerCase();
+  let overlap = 0;
+  sa.forEach((word) => { if (sb.has(word)) overlap += 1; });
+  const union = sa.size + sb.size - overlap;
+  return overlap / union >= 0.6;
+}
+
+function profileSignature(myProfile, friendProfile) {
+  return JSON.stringify({
+    mh: cleanHobbies(myProfile?.hobbies).map((h) => h.toLowerCase()).sort(),
+    fh: cleanHobbies(friendProfile?.hobbies).map((h) => h.toLowerCase()).sort(),
+    fm: cleanText(friendProfile?.fav_movie).toLowerCase(),
+    fs: cleanText(friendProfile?.fav_song).toLowerCase(),
+  });
+}
+
+function buildIcebreakerPool(myProfile, friendProfile) {
+  const pool = [];
+  const seenText = new Set();
+  const add = (text, topic, angle, priority, direction = 'any') => {
+    const cleaned = cleanText(text);
+    const key = cleaned.toLowerCase();
+    if (!cleaned || seenText.has(key)) return;
+    seenText.add(key);
+    pool.push({ text: cleaned, topic, angle, priority, direction });
+  };
+
+  const myHobbies = new Set(cleanHobbies(myProfile?.hobbies).map((h) => h.toLowerCase()));
+  const friendHobbies = cleanHobbies(friendProfile?.hobbies);
+  const sharedHobbies = friendHobbies.filter((h) => myHobbies.has(h.toLowerCase()));
+  const uniqueFriendHobbies = friendHobbies.filter((h) => !myHobbies.has(h.toLowerCase()));
+
+  // 1. Shared hobbies (canonical topic; tagged as 'shared' so sides can be partitioned)
+  sharedHobbies.forEach((hobby) => {
+    const key = hobby.toLowerCase();
+    const topic = `hobby:${key}`;
+    const specific = HOBBY_PROMPTS[key]?.shared || [];
+    specific.forEach((c) => add(c.text, topic, c.angle, 3, 'shared'));
+    add(`What's a hot take you have about ${key} that most people disagree with?`, topic, 'opinion', 3, 'shared');
+    add(`Any underrated ${key} recommendation I should check out next?`, topic, 'recommendation', 3, 'shared');
+    add(`What's a memorable moment you've had with ${key} lately?`, topic, 'story', 3, 'shared');
+  });
+
+  // 2. Cross-interest pairings (canonical sorted topic so A+B and B+A match)
+  const pairSource = sharedHobbies.length >= 2 ? sharedHobbies : friendHobbies;
+  if (pairSource.length >= 2) {
+    for (let i = 0; i < Math.min(pairSource.length, 4); i += 1) {
+      for (let j = i + 1; j < Math.min(pairSource.length, 4); j += 1) {
+        const pair = [pairSource[i].toLowerCase(), pairSource[j].toLowerCase()].sort();
+        const [a, b] = pair;
+        const topic = `combo:${a}+${b}`;
+        const priority = sharedHobbies.length >= 2 ? 3 : 2;
+        const direction = sharedHobbies.length >= 2 ? 'shared' : 'friend';
+        add(`If you had a whole free day for either ${a} or ${b}, which one wins?`, topic, 'hypothetical', priority, direction);
+        add(`Between ${a} and ${b}, which one helps you unwind faster after a long week?`, topic, 'playful', priority, direction);
+        add(`If you had to give up ${a} or ${b} for a month, which would be harder to drop?`, topic, 'opinion', priority, direction);
+        add(`What's one time ${a} and ${b} somehow overlapped in your week?`, topic, 'story', priority, direction);
+      }
+    }
+  }
+
+  // 3. Friend's unique hobbies (inherently directional — never falsely claim shared)
+  uniqueFriendHobbies.forEach((hobby) => {
+    const key = hobby.toLowerCase();
+    const topic = `hobby:${key}`;
+    const specific = HOBBY_PROMPTS[key]?.friend || [];
+    specific.forEach((c) => add(c.text, topic, c.angle, 2, 'friend'));
+    add(`I've been curious about ${key} — what's a good starting point for someone new?`, topic, 'recommendation', 2, 'friend');
+    add(`Is ${key} more of a weekend obsession or an everyday reset for you?`, topic, 'playful', 2, 'friend');
+    add(`What's one thing about ${key} people usually underestimate?`, topic, 'opinion', 2, 'friend');
+  });
+
+  // 4. Friend's favourite movie (inherently directional)
+  const favMovie = cleanText(friendProfile?.fav_movie);
+  if (favMovie) {
+    add(`If you had to pitch ${favMovie} to someone in one chaotic sentence, how would you do it?`, 'movie', 'playful', 2, 'friend');
+    add(`For someone who loved ${favMovie}, what's another movie you'd pair with it for a double feature?`, 'movie', 'recommendation', 2, 'friend');
+    add(`Does ${favMovie} still hit just as hard on a rewatch, or do you notice new things every time?`, 'movie', 'opinion', 2, 'friend');
+    add(`Which scene from ${favMovie} never gets old no matter how many times you see it?`, 'movie', 'story', 2, 'friend');
+  }
+
+  // 5. Friend's favourite song (inherently directional)
+  const favSong = cleanText(friendProfile?.fav_song);
+  if (favSong) {
+    add(`Is ${favSong} a late-night headphones track or full-volume hype music?`, 'song', 'playful', 2, 'friend');
+    add(`If I queued up ${favSong} right now, what song should play right after it?`, 'song', 'recommendation', 2, 'friend');
+    add(`Where were you the first time ${favSong} really clicked for you?`, 'song', 'story', 2, 'friend');
+    add(`Bold claim: does ${favSong} deserve to be on everyone's playlist, or is it an acquired taste?`, 'song', 'opinion', 2, 'friend');
+  }
+
+  // 6. Movie + song pairing when the friend listed both
+  if (favMovie && favSong) {
+    add(`Between ${favMovie} and ${favSong}, which one fits your current mood better?`, 'combo:movie+song', 'playful', 2, 'friend');
+  }
+
+  // 7. Broad general starters (fallback only — not default when personalised candidates exist)
+  GENERAL_ICEBREAKERS.forEach((c) => add(c.text, 'general', c.angle, 1, 'shared'));
+
+  return pool;
+}
+
+/**
+ * Selects exactly 3 varied, non-repetitive icebreakers using directional partitioning:
+ *   - For any pair (A, B), viewer side = (myId < friendId ? 0 : 1).
+ *   - Shared-interest candidates (and general fallbacks) are partitioned deterministically
+ *     between side 0 and side 1 so A and B naturally receive different prompts and combos
+ *     without needing cross-device coordination or a database table.
+ *   - When friend-specific candidates exist (fav_movie, fav_song, unique hobbies), at least
+ *     one slot explores the friend's own profile so both directions feel genuinely distinct.
+ */
+function selectIcebreakers(myProfile, friendProfile, { myId = '', friendId = '', round = 0, previous = [] } = {}) {
+  const pool = buildIcebreakerPool(myProfile, friendProfile);
+  const side = myId && friendId && myId > friendId ? 1 : 0;
+  const seed = `${myId}:${friendId}:${round}`;
+  const rng = seededRng(hashSeed(seed));
+  const previousSet = new Set(previous.map((s) => s.toLowerCase()));
+
+  // Deterministic canonical lane (0 or 1) independent of viewer order so sides stay disjoint.
+  const laneOf = (c) => (hashSeed(`${c.topic}|${c.angle}|${c.text}`) & 1);
+  // Canonical ordering so combo/topic splitting also differentiates sides on round 0.
+  const preferredLane = (side + round) & 1;
+
+  // Partition into preferred lane vs other lane within each priority tier.
+  const sharedPreferred = shuffleWith(pool.filter((c) => c.priority === 3 && laneOf(c) === preferredLane), rng);
+  const sharedOther = shuffleWith(pool.filter((c) => c.priority === 3 && laneOf(c) !== preferredLane), rng);
+  const friendOnly = shuffleWith(pool.filter((c) => c.priority === 2), rng);
+  const generalPreferred = shuffleWith(pool.filter((c) => c.priority === 1 && laneOf(c) === preferredLane), rng);
+  const generalOther = shuffleWith(pool.filter((c) => c.priority === 1 && laneOf(c) !== preferredLane), rng);
+
+  const chosen = [];
+  const usedTopics = new Set();
+  const usedAngles = new Set();
+
+  const tryPickFrom = (list, { requireFresh = true, requireNewTopic = true, requireNewAngle = true, max = 3 } = {}) => {
+    for (const candidate of list) {
+      if (chosen.length >= max || chosen.length >= 3) break;
+      if (chosen.some((c) => c.text === candidate.text || tooSimilar(c.text, candidate.text))) continue;
+      if (requireFresh && previousSet.has(candidate.text.toLowerCase())) continue;
+      if (requireNewTopic && candidate.topic !== 'general' && usedTopics.has(candidate.topic)) continue;
+      if (requireNewAngle && usedAngles.has(candidate.angle)) continue;
+      chosen.push(candidate);
+      usedTopics.add(candidate.topic);
+      usedAngles.add(candidate.angle);
+    }
+  };
+
+  // Goal: balanced, directional mix of personalised prompts (never monopolised by 1 tier):
+  //   - Up to 1–2 from the viewer's lane of shared interests (preferring distinct topics & angles)
+  //   - At least 1 from the friend's own profile (movie/song/unique hobbies) when available
+  //   - General prompts only as a fallback when personalised candidates run short
+  const hasShared = sharedPreferred.length + sharedOther.length > 0;
+  const hasFriend = friendOnly.length > 0;
+
+  if (hasShared && hasFriend) {
+    // Slot 1: Shared interest (viewer's lane)
+    tryPickFrom(sharedPreferred, { max: 1 });
+    // Slot 2: Friend-specific detail (inherently different for A vs B!)
+    tryPickFrom(friendOnly, { max: 2 });
+    // Slot 3: Another distinct shared interest or friend-specific detail
+    tryPickFrom(sharedPreferred, { max: 3 });
+    tryPickFrom(friendOnly, { max: 3 });
+  } else if (hasShared) {
+    tryPickFrom(sharedPreferred, { max: 3 });
+    tryPickFrom(sharedOther, { max: 3 });
+  } else if (hasFriend) {
+    tryPickFrom(friendOnly, { max: 3 });
+  }
+
+  // Fill remaining slots with fresh personalised candidates (relaxed angle/lane constraints)
+  const personalisedPreferred = [...sharedPreferred, ...friendOnly];
+  const personalisedAll = [...personalisedPreferred, ...sharedOther];
+  tryPickFrom(personalisedPreferred, { requireFresh: true, requireNewTopic: true, requireNewAngle: false });
+  tryPickFrom(personalisedAll, { requireFresh: true, requireNewTopic: true, requireNewAngle: true });
+  tryPickFrom(personalisedAll, { requireFresh: true, requireNewTopic: true, requireNewAngle: false });
+  // Allow another varied angle on the same topic when profile has few fields (before falling back to generic).
+  tryPickFrom(personalisedPreferred, { requireFresh: true, requireNewTopic: false, requireNewAngle: true });
+  tryPickFrom(personalisedAll, { requireFresh: true, requireNewTopic: false, requireNewAngle: true });
+
+  // General starters only if personalised candidates are genuinely insufficient.
+  tryPickFrom(generalPreferred, { requireFresh: true, requireNewTopic: false, requireNewAngle: true });
+  tryPickFrom(generalOther, { requireFresh: true, requireNewTopic: false, requireNewAngle: true });
+  tryPickFrom(generalPreferred, { requireFresh: true, requireNewTopic: false, requireNewAngle: false });
+  tryPickFrom(generalOther, { requireFresh: true, requireNewTopic: false, requireNewAngle: false });
+
+  // Last resort if pool is tiny: allow previously seen items.
+  tryPickFrom([...personalisedAll, ...generalPreferred, ...generalOther], { requireFresh: false, requireNewTopic: true, requireNewAngle: false });
+  tryPickFrom([...personalisedAll, ...generalPreferred, ...generalOther], { requireFresh: false, requireNewTopic: false, requireNewAngle: false });
+
+  return chosen.slice(0, 3).map((c) => c.text);
+}
+
+function getIcebreakersFor(friend, { advance = false } = {}) {
+  const friendId = friend.id;
+  const signature = profileSignature(me?.profile, friend);
+  const entry = icebreakerMemory.get(friendId);
+
+  if (entry && entry.signature === signature && !advance) {
+    return entry.suggestions;
+  }
+
+  const round = entry && entry.signature === signature ? entry.round + 1 : 0;
+  const previous = entry?.suggestions || [];
+  const suggestions = selectIcebreakers(me?.profile, friend, {
+    myId: me?.id || 'me',
+    friendId,
+    round,
+    previous,
+  });
+
+  icebreakerMemory.set(friendId, { signature, round, suggestions });
+  return suggestions;
+}
+
+function renderIcebreakerButtons(box, friend, options = {}) {
+  const header = el('div', 'chat-icebreakers-header');
+  const label = el('p', 'chat-icebreakers-label', 'Break the ice');
+  const refresh = el('button', 'chat-icebreakers-refresh', '↻ New ideas');
+  refresh.type = 'button';
+  refresh.setAttribute('aria-label', 'Show different conversation starters');
+  refresh.addEventListener('click', () => {
+    renderIcebreakerButtons(box, friend, { advance: true });
+  });
+  header.append(label, refresh);
+
+  const buttons = getIcebreakersFor(friend, options).map((suggestion) => {
+    const button = el('button', 'chat-icebreaker', suggestion);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      input.value = suggestion;
+      input.focus();
+    });
+    return button;
+  });
+
+  box.replaceChildren(header, ...buttons);
+}
+
+function icebreakersEl(friend) {
+  const box = el('div', 'chat-icebreakers');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'Conversation starters');
+  renderIcebreakerButtons(box, friend);
+  return box;
+}
+
 function renderMessages() {
   if (!selected) {
     const any = friends.length || groups.length;
@@ -298,7 +808,12 @@ function renderMessages() {
   }
   if (!chat.length) {
     const hello = selected.kind === 'group' ? `No messages yet. Say hello to ${selected.name}!` : `No messages yet. Say hello to ${displayName(selected)}!`;
-    messagesEl.replaceChildren(emptyState(hello));
+    const nodes = [emptyState(hello)];
+    // Only show icebreakers in finished-loading empty direct conversations.
+    if (selected.kind === 'friend' && conversations.has(key)) {
+      nodes.push(icebreakersEl(selected));
+    }
+    messagesEl.replaceChildren(...nodes);
     showTypingBubble();
     return;
   }
@@ -364,7 +879,12 @@ function updateControls() {
 }
 
 async function openChat(item, { focus = true } = {}) {
+  const switching = !selected || keyOf(selected) !== keyOf(item);
   selected = item;
+  if (switching && item.kind === 'friend' && icebreakerMemory.has(item.id)) {
+    // Rotate to a fresh selection when reopening a conversation.
+    getIcebreakersFor(item, { advance: true });
+  }
   const key = keyOf(item);
   unread.delete(key);
   sendError.hidden = true;
@@ -373,6 +893,10 @@ async function openChat(item, { focus = true } = {}) {
   nameEl.textContent = displayName(item);
   usernameEl.textContent = item.kind === 'group' ? memberSummary(item) : (item.username ? `@${item.username}` : '');
   fillAvatar(headerAvatar, item);
+  applyPresenceDot(
+    headerPresence,
+    item.kind === 'friend' ? getFriendStatus(item.id, acceptedFriendIds()) : null,
+  );
   renderGroupActions();
   layout.classList.add('conversation-open');
   const param = item.kind === 'group' ? 'group' : 'id';
@@ -414,6 +938,7 @@ function closeChat() {
   nameEl.textContent = 'Select a chat';
   usernameEl.textContent = 'Start a conversation';
   fillAvatar(headerAvatar, null);
+  applyPresenceDot(headerPresence, null);
   renderGroupActions();
   history.replaceState(null, '', location.pathname);
   input.value = '';
@@ -601,13 +1126,13 @@ function isMissingTable(error) {
 }
 
 async function loadFriends() {
-  // Friends (with names and photos), groups (with members) and recent messages load together.
-  const [friendRows, recent, groupRows, groupRecent] = await Promise.all([
+  // Friends (with names, photos and icebreaker fields), groups, recent messages and own interests load together.
+  const [friendRows, recent, groupRows, groupRecent, ownProfile] = await Promise.all([
     supabase
       .from('friend_requests')
       .select(`sender_id, receiver_id,
-        sender:sender_id (id, username, full_name, avatar_url),
-        receiver:receiver_id (id, username, full_name, avatar_url)`)
+        sender:sender_id (id, username, full_name, avatar_url, hobbies, fav_movie, fav_song),
+        receiver:receiver_id (id, username, full_name, avatar_url, hobbies, fav_movie, fav_song)`)
       .eq('status', 'accepted')
       .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`),
     supabase
@@ -624,14 +1149,33 @@ async function loadFriends() {
       .select('id, group_id, sender_id, content, created_at')
       .order('created_at', { ascending: false })
       .limit(500),
+    supabase
+      .from('profiles')
+      .select('hobbies, fav_movie, fav_song')
+      .eq('id', me.id)
+      .maybeSingle(),
   ]);
   if (friendRows.error) throw friendRows.error;
   if (recent.error) throw recent.error;
 
+  if (!ownProfile.error && ownProfile.data && me?.profile) {
+    me.profile.hobbies = cleanHobbies(ownProfile.data.hobbies);
+    me.profile.fav_movie = cleanText(ownProfile.data.fav_movie);
+    me.profile.fav_song = cleanText(ownProfile.data.fav_song);
+  }
+
   const byId = new Map();
   (friendRows.data || []).forEach((r) => {
     const friend = r.sender_id === me.id ? r.receiver : r.sender;
-    if (friend?.id) byId.set(friend.id, { kind: 'friend', ...friend });
+    if (friend?.id) {
+      byId.set(friend.id, {
+        kind: 'friend',
+        ...friend,
+        hobbies: cleanHobbies(friend.hobbies),
+        fav_movie: cleanText(friend.fav_movie),
+        fav_song: cleanText(friend.fav_song),
+      });
+    }
   });
   friends = [...byId.values()];
 
@@ -696,6 +1240,11 @@ function saveSoon() {
       friends,
       groups,
       groupsAvailable,
+      myInterests: {
+        hobbies: cleanHobbies(me?.profile?.hobbies),
+        fav_movie: cleanText(me?.profile?.fav_movie),
+        fav_song: cleanText(me?.profile?.fav_song),
+      },
       lastMessage: [...lastMessage.entries()].filter(([, m]) => !m.pending),
       conversations: recentChats,
     });
@@ -705,7 +1254,17 @@ function saveSoon() {
 function showSaved() {
   const saved = readCache(me.id, 'chat');
   if (!saved?.friends) return false;
-  friends = saved.friends;
+  friends = saved.friends.map((f) => ({
+    ...f,
+    hobbies: cleanHobbies(f?.hobbies),
+    fav_movie: cleanText(f?.fav_movie),
+    fav_song: cleanText(f?.fav_song),
+  }));
+  if (saved.myInterests && me?.profile) {
+    me.profile.hobbies = cleanHobbies(saved.myInterests.hobbies);
+    me.profile.fav_movie = cleanText(saved.myInterests.fav_movie);
+    me.profile.fav_song = cleanText(saved.myInterests.fav_song);
+  }
   groups = saved.groups || [];
   groupsAvailable = Boolean(saved.groupsAvailable);
   (saved.lastMessage || []).forEach(([key, m]) => lastMessage.set(key, m));
@@ -755,8 +1314,13 @@ async function start() {
   if (hadSaved && selected) {
     // The saved copy opened a chat already; make sure it's the fresh one.
     const fresh = [...friends, ...groups].find((x) => keyOf(x) === keyOf(selected));
-    if (fresh) selected = fresh;
-    else closeChat();
+    if (fresh) {
+      selected = fresh;
+      const openChatData = conversations.get(keyOf(fresh));
+      if (openChatData && !openChatData.length) renderMessages();
+    } else {
+      closeChat();
+    }
   } else {
     openFromUrl();
   }
@@ -1027,6 +1591,7 @@ document.getElementById('chat-back').addEventListener('click', closeChat);
   const auth = await mountAppShell('chat');
   if (!auth) return; // guard.js is redirecting
   me = { id: auth.user.id, profile: { kind: 'friend', ...auth.profile } };
+  onPresenceChange(updatePresenceIndicators);
   listen();
   await start();
   listenToGroups();

@@ -173,6 +173,42 @@ a:active {
   background: var(--linkup-yellow);
   box-shadow: 1px 1px 0 var(--linkup-ink);
 }
+
+/* Shared online/offline presence indicator (used in Chat and Discover) */
+.presence-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid var(--linkup-ink);
+  box-sizing: border-box;
+  z-index: 2;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.presence-dot--lg {
+  right: 1px;
+  bottom: 1px;
+  width: 14px;
+  height: 14px;
+}
+.presence-dot.is-online {
+  background: var(--linkup-mint);
+  border-color: var(--linkup-ink);
+}
+.presence-dot.is-offline {
+  background: transparent;
+  border: 2.5px solid var(--linkup-muted);
+  border-color: color-mix(in srgb, var(--linkup-muted) 55%, var(--linkup-surface));
+  box-shadow: 0 0 0 1px var(--linkup-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .presence-dot {
+    transition: none;
+  }
+}
 @media (max-width: 639px) {
   .container {
     width: calc(100% - 32px);

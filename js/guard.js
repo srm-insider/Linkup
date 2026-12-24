@@ -1,5 +1,6 @@
 import { supabase } from './supabase.js';
 import { clearAllCaches } from './cache.js';
+import { startPresence } from './presence.js';
 
 // Resolve redirect targets relative to this file so routes work on both root hosting (Vercel/Live Server)
 // and subpath hosting (e.g. GitHub Pages /Linkup/).
@@ -120,7 +121,11 @@ async function checkAuth() {
   // Onboarded users visiting landing, auth, or onboarding skip straight to Discover.
   if (isLanding || isAuth || isOnboarding) {
     window.location.replace(DISCOVER_URL);
+    return { session, user: session.user, profile };
   }
+
+  // Announce presence on every authenticated, onboarded page so navigation keeps tracking active.
+  startPresence(session.user.id);
 
   return { session, user: session.user, profile };
 }

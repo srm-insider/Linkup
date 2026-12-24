@@ -316,10 +316,21 @@
   gap: 16px;
   padding: 0 24px 24px;
 }
+.user-card__avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  width: 64px;
+  height: 64px;
+  margin-top: -32px;
+  z-index: 1;
+}
 .user-card__body .avatar {
   margin-top: -32px;
   position: relative;
   z-index: 1;
+}
+.user-card__avatar-wrap .avatar {
+  margin-top: 0;
 }
 .user-card__name {
   margin: 0;
