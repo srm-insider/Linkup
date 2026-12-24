@@ -188,6 +188,14 @@
 
 /* Profile avatar */
 
+.chat-avatar-wrap {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 43px;
+    width: 43px;
+    height: 43px;
+}
+
 .chat-avatar {
     display: grid;
     place-items: center;
@@ -262,6 +270,97 @@
     width: 100%;
     max-width: 320px;
     padding: 28px 16px;
+}
+
+.chat-messages > .chat-empty:has(+ .chat-icebreakers) {
+    margin: auto auto 0;
+    padding-bottom: 16px;
+}
+
+/* Contextual icebreakers (empty direct conversations only) */
+
+.chat-icebreakers {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto auto;
+    padding: 0 8px 16px;
+}
+
+.chat-icebreakers-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+}
+
+.chat-icebreakers-label {
+    margin: 0;
+    font: 600 12px/1.4 var(--font-mono, monospace);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--linkup-muted);
+}
+
+.chat-icebreakers-refresh {
+    min-height: 36px;
+    padding: 4px 10px;
+    font: 600 12px/1.2 var(--font-body, Inter, sans-serif);
+    color: var(--chat-ink);
+    background: var(--linkup-surface-container);
+    border: 1.5px solid var(--chat-ink);
+    border-radius: var(--linkup-radius-pill, 999px);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 150ms ease;
+}
+
+.chat-icebreakers-refresh:hover {
+    background: var(--chat-yellow);
+}
+
+.chat-icebreakers-refresh:focus-visible {
+    outline: 2px solid var(--chat-blue);
+    outline-offset: 2px;
+}
+
+.chat-icebreaker {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    text-align: left;
+    font: 500 13px/1.4 var(--font-body, Inter, sans-serif);
+    color: var(--chat-ink);
+    background: var(--chat-white);
+    border: 1.5px solid var(--chat-ink);
+    border-radius: var(--linkup-radius-lg, 12px);
+    box-shadow: var(--linkup-shadow-sm);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: background-color 150ms ease, transform 100ms ease, box-shadow 100ms ease;
+}
+
+.chat-icebreaker:hover {
+    background: var(--chat-yellow);
+}
+
+.chat-icebreaker:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.chat-icebreaker:focus-visible {
+    outline: 2px solid var(--chat-blue);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-icebreaker {
+        transition: none;
+    }
 }
 
 .chat-messages > .chat-empty::before {
